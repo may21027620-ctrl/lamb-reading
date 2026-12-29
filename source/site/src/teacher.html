@@ -29,4 +29,4 @@ td{border-radius:9px}.r5{background:var(--sun)}.r1{background:#ffe3e8}.r0{backgr
 <p id="msg" role="status" style="max-width:1112px;margin:0 auto;padding:0 16px 30px"></p>
 <dialog id="make"><form id="mkform" method="dialog"><h2>開新班級</h2><input id="mkname" maxlength="30" placeholder="例如：低年級班" aria-label="班級名稱"><div class="bar"><button value="no" formnovalidate>取消</button><button class="go" value="yes">開班</button></div></form></dialog>
 <dialog id="rm"><form id="rmform" method="dialog"><h2>移出「<span id="rmname"></span>」？</h2><p>老師後台的紀錄會刪除，不能復原。孩子裝置上自己的紀錄還在。</p><div class="bar"><button value="no">取消</button><button class="go" value="yes">移出</button></div></form></dialog>
-<script src="site-config.js"></script><script src="plan.js"></script><script type="module" src="teacher.js"></script></body></html>
+<script src="site-config.js"></script><script src="plan.js"></script><script type="module">if(window.SITE?.firebase)import('./teacher.js');else{const b=document.getElementById('login');b.disabled=true;b.textContent='老師後台還沒開放'}</script></body></html>
