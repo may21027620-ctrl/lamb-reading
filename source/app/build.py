@@ -84,7 +84,7 @@ for v in ZH.values():
     for c,z in v:
         if z: m.setdefault(c,[]); (z in m[c]) or m[c].append(z)
 print(' '.join(c+'/'.join(z) for c,z in sorted(m.items())))
-shutil.copy('src.html','index.html'); shutil.copy('../影片/詩篇119篇71-75節.mp4','psalm119.mp4')
+shutil.copy('src.html','index.html'); 
 txt=set(open('src.html').read()+app+open('data.js').read()+''.join(c for c in map(chr,range(32,127)))+'ˊˇˋ˙ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ')
 names='小大安恩心宇晴子妤涵芯婷軒哲瑋翔傑凱文明華美玲芳雅慧欣怡君佳宜家豪志偉俊賢建國英雄光榮平和樂喜悅愛寶貝弟妹哥姐姊真善信望主得永生天地山水雨雪星月日花草木林森樺樹葉果米粒豆糖甜圓亮晨曦昕妍可朵彤筠蓁語詩詠歌頌讚謙遜忠誠仁義約書亞撒母耳但以理路加提摩太彼保羅雅各翰拿單彌迦馬利亞撒拉利百加結底波喬希承佑睿彥廷柏毅品澤浩辰奕丞宥勳祐儒謹瑞祥福'
 open('g.txt','w').write(''.join(txt)+names)
