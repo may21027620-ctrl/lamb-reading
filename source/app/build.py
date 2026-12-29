@@ -1,0 +1,109 @@
+import re,json,shutil,subprocess
+from pypinyin import pinyin,Style
+h=open('../vid/ep2.html').read()
+def grab(n):
+    m=re.search(r'^const '+n+r'=.*?(?=\n(?:const |function |//|</|let |Object|[a-z]+\(t,p\)))',h,re.S|re.M); assert m,n; return m[0]
+art=["// Drawings shared with the videos: every function returns SVG markup.","const ART=(()=>{","const C=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a))),E=x=>x*x*(3-2*x),sin=Math.sin,D={pages:[],title:[],hops:[]};"]
+for n in ['cloud','sun','hills','heart','flowers','tree','hop','sky','bush','talk','lamb','deer','grass','fly','book','petals']: art.append(grab(n))
+art.append(r'''
+// Characters share one drawing: each recolours wool, outline, face, ears, and may wear something on the head.
+const flower=(x,y,k,c)=>`<g transform="translate(${x} ${y}) scale(${k})">${[0,72,144,216,288].map(a=>`<circle cy="-11" r="9" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="7" fill="#ffc02e"/></g>`;
+const horn=s=>`<g transform="scale(${s} 1)"><path d="M34-164Q76-182 82-146Q84-116 60-118Q48-122 56-134" fill="none" stroke="#a9794a" stroke-width="19" stroke-linecap="round"/><path d="M34-164Q76-182 82-146Q84-116 60-118Q48-122 56-134" fill="none" stroke="#dcb27c" stroke-width="13" stroke-linecap="round"/><path d="M50-176L54-162M70-170L66-158M88-150L74-146M84-126L73-131" stroke="#a9794a" stroke-width="3" stroke-linecap="round"/></g>`;
+const LOOK=[
+ {},
+ {wool:'#fff3f5',edge:'#f3cdd6',face:'#ffe6dc',ear:'#f9cfc8',hat:flower(-30,-184,1.15,'#ff8fa3')+flower(2,-196,1.3,'#fff')+flower(34,-184,1.15,'#c9a0f0')},
+ {wool:'#fffdf8',edge:'#dcd2c6',face:'#6d5a62',ear:'#5d4b53',inner:'#a07a84',dark:1},
+ {wool:'#e8c39a',edge:'#cda071',face:'#fbe6d0',ear:'#d9ab7e',hat:'<path d="M-46-172Q-44-222 0-224Q44-222 46-172Q0-190-46-172Z" fill="#4f8f5a"/><path d="M-66-166Q0-196 66-166Q58-154 44-162Q0-178-44-162Q-58-154-66-166Z" fill="#3f7748"/><path d="M-45-180Q0-198 45-180" fill="none" stroke="#ffd45e" stroke-width="7"/>'},
+ {wool:'#fff8e6',edge:'#e3cfa2',face:'#fbe3d2',ear:'#efc7a6',hat:horn(1)+horn(-1)},
+ {wool:'#dfe9f7',edge:'#b7c8e2',face:'#fdeee6',ear:'#c9d6ec',hat:'<path d="M-52-168Q-34-196 6-224Q40-236 62-206Q44-212 38-198Q48-184 52-168Q0-186-52-168Z" fill="#5a63b8"/><path d="M-20-190l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1ZM16-206l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z" fill="#ffdf6b"/><path d="M-54-166Q0-186 54-166" fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round"/><circle cx="64" cy="-203" r="13" fill="#fff"/>'}];
+const dye=(s,c,n)=>{const o=LOOK[n]||LOOK[0];
+ if(o.dark)s=s.replaceAll('stroke="#5a4a55" stroke-width=5','stroke="#fff" stroke-width=5').replaceAll('stroke="#5a4a55" stroke-width=3.500','stroke="#f3dfe0" stroke-width=3.500').replace(/(<ellipse cx=\S+ cy=\S+) rx=8 ry=\S+ fill="#5a4a55"\/>/g,'$1 rx=12 ry=13 fill="#fff"/>$1 rx=8 ry=9 fill="#2c2228"/>').replace('fill="#5a4a55" stroke="#5a4a55" stroke-width=3 ','fill="#2c2228" stroke="#2c2228" stroke-width=3 ');
+ if(o.wool)s=s.replaceAll('#fffdf8',o.wool).replaceAll('#eadfd2',o.edge).replaceAll('#fbe3d2',o.face).replaceAll('#f3cdb8',o.ear);
+ if(o.inner)s=s.replaceAll('#f7b3ab',o.inner);
+ if(o.hat)s=s.replace('</g><path d="M-24-76',o.hat+'</g><path d="M-24-76');
+ return s.replaceAll('#5b9bd0',c)};
+const mount=`<path d="M0 430L260 250L470 370L760 210L1040 380L1330 240L1600 380L1920 260V640H0Z" fill="#a9cdc9" stroke="#a9cdc9" stroke-width="20" stroke-linejoin="round"/>`;
+const brook=`<path d="M1130 418Q1010 450 1110 490Q1260 530 1090 570Q930 606 1030 670H1400Q1330 610 1390 570Q1480 520 1300 486Q1190 456 1200 418Z" fill="#7cc7e0"/>`;
+const rainbow=['#f28b82','#fbbc62','#fde293','#a8dab5','#8ab4f8','#c5a3f0'].map((c,i)=>`<path d="M${560+i*20} 470A${400-i*20} ${360-i*20} 0 0 1 ${1360-i*20} 470" fill="none" stroke="${c}" stroke-width="21" opacity=".8"/>`).join('');
+const fruit=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">${[[-50,-120],[-14,-176],[34,-150],[58,-104],[0,-116]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="13" fill="#ef5b4c"/><circle cx="${a-4}" cy="${b-4}" r="4" fill="#ffb3a7"/>`).join('')}</g>`;
+// r = readings finished today; the pasture gains something with each one
+const back=r=>`${sky('#bfe8f5','#fff3da')}${r>4?rainbow:''}${mount}${hills('#cfe9a6','#a9d98c','#83c674')}${brook}${r>1?tree(690,560,1.15,'#62b36a')+tree(1290,540,1,'#f6b3bd')+tree(330,580,1.4,'#7fc583')+tree(1640,580,1.4,'#62b36a')+tree(480,520,.8,'#f6b3bd'):tree(330,580,1.4,'#7fc583')+tree(1640,580,1.4,'#62b36a')}${r>2?fruit(690,560,1.15)+fruit(1640,580,1.4)+bush(1330,612,.9,'#79bf74','#ffd45e')+bush(600,618,.8):''}`;
+const front=(r,t,c,n)=>`${sun(1190,120,54,t)}${cloud(((t*9)%2300)-190,130,.95)}${cloud(((t*7+1150)%2300)-190,170,.75)}${r>0?`<g transform="translate(0 -14)">${flowers(t)}</g>`:''}${grass(t)}${r>3?deer(1190,622,.72,t,{f:-1})+lamb(790,628,.66,t+3,0,'joy')+lamb(1110,640,.56,t+7,0,''):''}${r>2?fly(740,330,t,'#f7a6c0')+fly(1120,300,t,'#ffd45e')+fly(1230,380,t,'#b58be0'):''}${dye(lamb(950,642,1.35,t,0,r>0?'joy':''),c,n)}${r>4?[...Array(8)].map((_,i)=>{const q=(t*.14+i/8)%1;return heart(700+(i*137%520)+14*sin(t+i),420-q*330,.45,sin(Math.PI*q)*.9)}).join(''):''}`;
+const g=(s,x=60,y=112,k=.6)=>`<g transform="translate(${x} ${y}) scale(${k})">${s}</g>`, leaf=(x,y,a,c='#6bb35f',l=16)=>`<ellipse cx="${x}" cy="${y}" rx="${l}" ry="${l*.45}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
+const sticker={
+lamb:g(lamb(0,0,1,1,0,'joy').replace(/opacity=\S+/g,m=>m),60,112,.54),
+dove:`<g transform="translate(58 72) scale(.44)"><path d="M-20-6C-50-120 20-150 50-130C40-60 30-20 24 0Z" fill="#dfe9f0"/><path d="M-120 16L-60-6Q-10-40 40-28Q66-56 92-38L112-30L92-22Q84 30 20 34Q-40 38-70 20L-126 40Z" fill="#fff" stroke="#c9d8e3" stroke-width="4"/><path d="M-6-4C-60-100-20-150 0-146C24-80 36-30 30 0Z" fill="#fff" stroke="#c9d8e3" stroke-width="4"/><circle cx="82" cy="-34" r="6" fill="#3b3b3b"/><path d="M96-34l22 6l-22 6Z" fill="#f5a623"/><path d="M116-26Q134-8 150-10" stroke="#5a8f4a" stroke-width="6" fill="none"/>${leaf(132,-24,-20,'#79b65c')}${leaf(136,4,30,'#79b65c')}</g>`,
+deer:g(deer(0,0,1,1),50,110,.4),
+grape:`<path d="M60 14V34" stroke="#8a5a3b" stroke-width="6" stroke-linecap="round"/><path d="M60 30Q30 6 18 30Q24 50 60 34Z" fill="#6bb35f"/><path d="M62 30Q92 8 102 30Q96 48 62 34Z" fill="#7fc583"/>${[[36,48],[56,46],[76,48],[90,54],[28,60],[46,64],[66,64],[82,70],[38,80],[56,82],[74,84],[48,96],[64,98],[56,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="11" fill="#8d63b8"/><circle cx="${x-4}" cy="${y-4}" r="3" fill="#cbb0e6"/>`).join('')}`,
+lily:`<path d="M60 64Q56 92 60 114" stroke="#5f9a4e" stroke-width="6" fill="none" stroke-linecap="round"/>${leaf(40,98,28,'#6bb35f',22)}${leaf(80,94,-30,'#6bb35f',22)}${[-64,-32,0,32,64].map(a=>`<path d="M60 72Q38 44 60 12Q82 44 60 72Z" fill="#fff" stroke="#e7cfe0" stroke-width="3" transform="rotate(${a} 60 72)"/>`).join('')}${[-14,0,14].map(a=>`<path d="M60 70V40" stroke="#f0a92b" stroke-width="3" transform="rotate(${a} 60 70)"/><circle cx="60" cy="38" r="4" fill="#e8890c" transform="rotate(${a} 60 70)"/>`).join('')}`,
+pome:`<path d="M46 28L42 8L54 18L60 6L67 18L79 8L74 28Z" fill="#c23b3b"/><circle cx="60" cy="68" r="43" fill="#e0524c"/><path d="M50 40Q88 40 90 74Q76 100 52 90Q36 62 50 40Z" fill="#ffe3c9"/>${[[58,52],[70,52],[56,64],[68,64],[80,64],[58,76],[70,76],[82,76],[62,87],[74,87]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5.5" fill="#d92f4b"/>`).join('')}`,
+wheat:[-24,0,24].map(a=>`<g transform="rotate(${a} 60 112)"><path d="M60 114V34" stroke="#c98a2b" stroke-width="4"/>${[30,42,54,66].map(y=>leaf(52,y,55,'#f0b73a',10)+leaf(68,y,-55,'#e5a52a',10)).join('')}${leaf(60,20,90,'#f0b73a',10)}</g>`).join('')+'<path d="M46 92H74" stroke="#ef6f60" stroke-width="9" stroke-linecap="round"/>',
+rainbow:`<g transform="translate(0 6)">${['#f28b82','#fbbc62','#fde293','#8fcf9f','#8ab4f8','#c5a3f0'].map((c,i)=>`<path d="M${12+i*7} 84A${48-i*7} ${48-i*7} 0 0 1 ${108-i*7} 84" fill="none" stroke="${c}" stroke-width="7.500"/>`).join('')}${[[24,88],[96,88]].map(([x,y])=>`<circle cx="${x-10}" cy="${y}" r="12" fill="#fff"/><circle cx="${x+10}" cy="${y}" r="12" fill="#fff"/><circle cx="${x}" cy="${y-8}" r="13" fill="#fff"/>`).join('')}</g>`,
+fish:`<path d="M30 60L6 38V84Z" fill="#f08a3c"/><path d="M22 60Q56 20 108 60Q56 100 22 60Z" fill="#ffab5c"/><path d="M56 34Q66 16 82 30L74 40Z" fill="#f08a3c"/><path d="M52 46q10 14 0 28M66 44q10 16 0 32" stroke="#f08a3c" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="90" cy="54" r="5" fill="#46352b"/><path d="M92 68q6 0 9-4" stroke="#46352b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="104" cy="28" r="6" fill="#bfe8f5"/><circle cx="112" cy="14" r="4" fill="#bfe8f5"/>`,
+star:`<circle cx="60" cy="60" r="54" fill="#2f3f86"/><circle cx="24" cy="38" r="3" fill="#fff6d0"/><circle cx="92" cy="28" r="3" fill="#fff6d0"/><circle cx="96" cy="84" r="4" fill="#fff6d0"/><circle cx="28" cy="86" r="3" fill="#fff6d0"/><path d="M60 22l11 23 26 4-19 18 5 26-23-13-23 13 5-26-19-18 26-4Z" fill="#ffdf6b" stroke="#ffdf6b" stroke-width="6" stroke-linejoin="round"/>`,
+boat:`<path d="M60 14V80" stroke="#8a5a3b" stroke-width="5"/><path d="M65 18Q104 42 100 74H65Z" fill="#fff" stroke="#e3dccb" stroke-width="3"/><path d="M55 26Q26 48 28 74H55Z" fill="#ffb3a7"/><path d="M12 80H108Q100 104 82 104H38Q20 104 12 80Z" fill="#c9713c"/><path d="M4 106q14-9 28 0t28 0t28 0t28 0" fill="none" stroke="#5aa3c6" stroke-width="7" stroke-linecap="round"/>`,
+ant:`<ellipse cx="60" cy="108" rx="50" ry="8" fill="#a9dc98"/><path d="M44 78L30 104M58 80L56 106M72 78L84 104" stroke="#5a3a2a" stroke-width="5" stroke-linecap="round"/><ellipse cx="30" cy="68" rx="23" ry="17" fill="#8a4b32"/><circle cx="58" cy="70" r="13" fill="#9c583c"/><circle cx="82" cy="60" r="18" fill="#8a4b32"/><path d="M80 44Q78 28 68 26M90 44Q96 30 106 32" stroke="#5a3a2a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="88" cy="57" r="4" fill="#fff"/><circle cx="89" cy="57" r="2.500" fill="#2b1a12"/><path d="M84 68q6 4 10-1" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M40 40Q52 18 66 38Q54 50 40 40Z" fill="#f0b73a"/>`,
+honey:`<path d="M26 40H94Q108 70 92 108H28Q12 70 26 40Z" fill="#f5a623"/><path d="M26 40H94Q100 52 99 62Q88 74 78 62Q68 50 60 64Q50 80 40 62Q32 52 21 60Q21 50 26 40Z" fill="#ffd45e"/><rect x="20" y="26" width="80" height="18" rx="9" fill="#c98a4b"/><path d="M60 82l12 7v13l-12 6-12-6V89Z" fill="#fff3c4"/>`};
+const apple=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14C10 6 4 18 6 28C8 40 18 46 24 42C30 46 40 40 42 28C44 18 38 6 24 14Z" fill="#ef5b4c"/><path d="M24 14Q24 6 30 3" stroke="#8a5a3b" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M27 10Q36 2 42 8Q36 16 27 10Z" fill="#6bb35f"/><path d="M12 22Q13 17 17 16" stroke="#ffc4bb" stroke-width="3.500" fill="none" stroke-linecap="round"/></svg>`;
+const chest=`<svg viewBox="0 0 240 220" width="100%" height="100%" aria-hidden="true"><ellipse cx="120" cy="204" rx="100" ry="12" fill="#d99a1f"/><path d="M24 104Q24 30 120 30Q216 30 216 104Z" fill="#c98a4b"/><path d="M54 100Q52 48 72 40M186 100Q188 48 168 40" stroke="#ffd45e" stroke-width="14" fill="none"/><rect x="24" y="104" width="192" height="98" rx="12" fill="#a8663a"/><path d="M56 104V202M184 104V202" stroke="#ffd45e" stroke-width="14"/><rect x="18" y="94" width="204" height="20" rx="9" fill="#8a4f2a"/><rect x="96" y="84" width="48" height="56" rx="12" fill="#ffd45e"/><circle cx="120" cy="106" r="8" fill="#8a4f2a"/><path d="M120 108V126" stroke="#8a4f2a" stroke-width="8" stroke-linecap="round"/></svg>`;
+return {back,front,lamb:(x,y,k,t,m,c,n)=>dye(lamb(x,y,k,t,0,m),c,n),sticker,apple,chest};
+})();''')
+open('art.js','w').write('\n'.join(art))
+d=json.load(open('../vid/s1/d9.json'))
+V=[]
+for n in range(71,76):
+    ls=[l for p in d['pages'] if p['v']==n for l in p['lines']]
+    V.append(dict(n=n,s=round(ls[0][0]['s']-.15,2),e=round(ls[-1][-1]['e']+.25,2),lines=[[x for c in l for x in ([[c['c'],c['z']]]+([[c['p'],'']] if 'p' in c else []))] for l in ls],t=[[round(l[0]['s']-.08,2),round(l[-1]['e']+.14,2)] for l in ls]))
+T={v['n']:''.join(x[0] for l in v['lines'] for x in l) for v in V}
+B=dict(id='ps119-71',name='詩篇一百一十九篇',end=round(V[-1]['e']+.1,2),verses=V)
+TASKS=[['第一遍，跟著小羊聽和唸','草原開花了！'],['第二遍，大聲唸出來','草原長出新的樹！'],['第三遍，小小聲唸','樹上結果子，蝴蝶也來了！'],['第四遍，站起來唸','小鹿和朋友來找你了！'],['第五遍，唸給家人聽','天上出現彩虹了！']]
+Q=[(72,'你口中的律法，勝過千萬的什麼？',['金銀','玩具','糖果']),(73,'「你的手造作我」，是誰的手？',['神的手','國王的手','小羊的手']),(74,'敬畏神的人看見我，就怎麼樣？',['喜樂','生氣','害怕']),
+(71,'我受苦，為要使我學習什麼？',['神的律例','游泳','畫畫']),(73,'求神賜我什麼，可以學習誡命？',['悟性','金銀','新衣服']),(75,'神的判語是怎麼樣的？',['公義的','隨便的','不清楚的']),
+(74,'我仰望的是什麼？',['神的話','高高的山','白白的雲']),(71,'「我受苦是與我有」什麼？',['益','水','花']),(75,'「你使我受苦，是以」什麼待我？',['信實','金銀','悟性']),
+(None,'我們今天讀的是哪一卷書？',['詩篇','創世記','馬太福音']),(73,'「你的手造作我」，下一句是什麼？',['建立我','忘記我','離開我']),(72,'神口中的律法，與我有什麼？',['有益','有水','有風']),
+(None,'我們讀的是詩篇第幾篇？',['一百一十九篇','二十三篇','第一篇']),(73,'有了悟性，可以學習神的什麼？',['誡命','衣服','房子']),(74,'「因我仰望」什麼？',['你的話','你的花','你的書']),
+(72,'什麼比千萬的金銀更好？',['神口中的律法','很多玩具','很大的房子']),(75,'「耶和華阿，我知道你的」什麼是公義的？',['判語','金銀','衣服']),(71,'受苦的時候，我可以學習什麼？',['你的律例','你的金銀','你的房子'])]
+QZ=[dict(q=q,a=a,v=T[v] if v else '詩篇第一百一十九篇') for v,q,a in Q]
+ST=[('lamb','小羊','詩篇 23 篇'),('dove','鴿子','創世記 8 章'),('grape','葡萄','約翰福音 15 章'),('deer','小鹿','詩篇 42 篇'),('rainbow','彩虹','創世記 9 章'),('lily','百合花','馬太福音 6 章'),('fish','魚','約翰福音 21 章'),('wheat','麥子','路得記 2 章'),('star','星星','馬太福音 2 章'),('pome','石榴','申命記 8 章'),('boat','小船','馬可福音 4 章'),('honey','蜂蜜','詩篇 19 篇'),('ant','螞蟻','箴言 6 章')]
+app=open('app.js').read()
+S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六',)]
+S+=[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
+OV={'的':'˙ㄉㄜ','們':'˙ㄇㄣ','了':'˙ㄌㄜ','著':'˙ㄓㄜ','什':'ㄕㄣˊ','麼':'˙ㄇㄜ','和':'ㄏㄜˊ','一':'ㄧ','不':'ㄅㄨˋ','與':'ㄩˇ','阿':'ㄚ','為':'ㄨㄟˋ','樂':'ㄌㄜˋ','得':'ㄉㄜˊ','更':'ㄍㄥˋ','還':'ㄏㄞˊ','應':'ㄧㄥˋ','使':'ㄕˇ','處':'ㄔㄨˋ','哪':'ㄋㄚˇ','幾':'ㄐㄧˇ','誰':'ㄕㄟˊ','喔':'ㄛ','待':'ㄉㄞˋ','長':'ㄓㄤˇ','都':'ㄉㄡ','簿':'ㄅㄨˋ','似':'ㄙˋ','吧':'˙ㄅㄚ','葡':'ㄆㄨˊ','萄':'ㄊㄠˊ','馬':'ㄇㄚˇ','螞':'ㄇㄚˇ','耶':'ㄧㄝ','蜂':'ㄈㄥ','行':'ㄒㄧㄥˊ','看':'ㄎㄢˋ','結':'ㄐㄧㄝ','放':'ㄈㄤˋ','便':'ㄅㄧㄢˋ','紀':'ㄐㄧˋ','句':'ㄐㄩˋ','氣':'ㄑㄧˋ','白':'ㄅㄞˊ','喜':'ㄒㄧˇ','蝴':'ㄏㄨˊ','蝶':'ㄉㄧㄝˊ','朵':'ㄉㄨㄛˇ','角':'ㄐㄧㄠˇ','帽':'ㄇㄠˋ','隻':'ㄓ','換':'ㄏㄨㄢˋ','選':'ㄒㄩㄢˇ','茶':'ㄔㄚˊ','奶':'ㄋㄞˇ','晚':'ㄨㄢˇ','勇':'ㄩㄥˇ','背':'ㄅㄟˋ','遮':'ㄓㄜ','藏':'ㄘㄤˊ','鐺':'ㄉㄤ','鈴':'ㄌㄧㄥˊ','頭':'ㄊㄡˊ','拜':'ㄅㄞˋ','間':'ㄐㄧㄢ'}
+FIX=[('果子',1,'˙ㄗ'),('麥子',1,'˙ㄗ'),('鴿子',1,'˙ㄗ'),('房子',1,'˙ㄗ'),('衣服',1,'˙ㄈㄨ'),('名字',1,'˙ㄗ'),('時候',1,'˙ㄏㄡ'),('朋友',1,'˙ㄧㄡ'),('星星',1,'˙ㄒㄧㄥ'),('怎麼',1,'˙ㄇㄜ')]
+PU='，。；：、？！「」 '
+def zz(s):
+    p=re.sub('[%s]'%PU,'',s); z=[OV.get(c,q[0]) for c,q in zip(p,pinyin(p,style=Style.BOPOMOFO))]; assert len(z)==len(p),(s,z)
+    for ph,i,v in FIX:
+        for m in re.finditer(ph,p): z[m.start()+i]=v
+    it=iter(z); return [[c,''] if c in PU else [c,next(it)] for c in s]
+ZH={s:zz(s) for s in dict.fromkeys(S)}
+J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
+open('data.js','w').write('// The passage, the daily tasks, the question bank (a[0] is the right answer) and the stickers.\nconst BOOK='+J(B)+';\nconst TASKS='+J(TASKS)+';\nconst QUIZ=[\n'+',\n'.join(map(J,QZ))+'\n];\nconst STICKERS='+J([dict(id=a,name=b,ref=c) for a,b,c in ST])+';\n// text -> [character, zhuyin]\nconst ZH={\n'+',\n'.join(J(k)+':'+J(v) for k,v in ZH.items())+'\n};\n')
+m={}
+for v in ZH.values():
+    for c,z in v:
+        if z: m.setdefault(c,[]); (z in m[c]) or m[c].append(z)
+print(' '.join(c+'/'.join(z) for c,z in sorted(m.items())))
+shutil.copy('src.html','index.html'); shutil.copy('../影片/詩篇119篇71-75節.mp4','psalm119.mp4')
+txt=set(open('src.html').read()+app+open('data.js').read()+''.join(c for c in map(chr,range(32,127)))+'ˊˇˋ˙ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ')
+names='小大安恩心宇晴子妤涵芯婷軒哲瑋翔傑凱文明華美玲芳雅慧欣怡君佳宜家豪志偉俊賢建國英雄光榮平和樂喜悅愛寶貝弟妹哥姐姊真善信望主得永生天地山水雨雪星月日花草木林森樺樹葉果米粒豆糖甜圓亮晨曦昕妍可朵彤筠蓁語詩詠歌頌讚謙遜忠誠仁義約書亞撒母耳但以理路加提摩太彼保羅雅各翰拿單彌迦馬利亞撒拉利百加結底波喬希承佑睿彥廷柏毅品澤浩辰奕丞宥勳祐儒謹瑞祥福'
+open('g.txt','w').write(''.join(txt)+names)
+subprocess.run(['pyftsubset','../vid/iansui.ttf','--text-file=g.txt','--flavor=woff2','--output-file=kai.woff2'],check=True)
+
+# --- one macaron palette: every drawing colour is moved into six soft families; the lamb's own colours and dark lines stay ---
+import re,colorsys
+KEEP={'e8c39a','cda071','fbe6d0','d9ab7e','fdeee6','ffe6dc','f9cfc8','fff3f5','f3cdd6','efc7a6','fffdf8','eadfd2','fbe3d2','f3cdb8','f7b3ab','5a4a55','5b9bd0','ff9d94','6d5a62','5d4b53','a07a84'}
+# mountains lavender, brook clear blue, three candy greens, a sunny sun
+FIX={'a9cdc9':'#cfc3ec','7cc7e0':'#8fd0f2','cfe9a6':'#d3f0bd','a9d98c':'#b4e6b0','83c674':'#9bdcaa','bfe8f5':'#c4e8fa','fff3da':'#fff1d6'}
+def mac(m):
+    x=m.group(1).lower()
+    if x in KEEP: return '#'+x
+    h,l,s=colorsys.rgb_to_hls(*[int(x[i:i+2],16)/255 for i in(0,2,4)]);h*=360
+    if x in FIX: return FIX[x]
+    if l<.24 or l>.955 or s<.08: return '#'+x
+    if 12<=h<48 and l<.56 and s<.62: h,s,l=24,.32,.60+.22*l           # wood: soft cocoa
+    else:
+        fam=(349,.86) if h<16 or h>=325 else (44,.96) if h<66 else (140,.50) if h<168 else (203,.74) if h<238 else (264,.66)
+        h=fam[0];s=fam[1];l=.58+.33*l
+    return '#%02x%02x%02x'%tuple(round(255*v) for v in colorsys.hls_to_rgb(h/360,min(l,.95),s))
+t=open('art.js').read();open('art.js','w').write(re.sub(r'#([0-9a-fA-F]{6})\b',mac,t))

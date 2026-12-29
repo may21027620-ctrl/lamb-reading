@@ -1,0 +1,11 @@
+node_modules/
+public/
+*.log
+test.rules
+test.json
+__pycache__/
+source/app/art.js
+source/app/data.js
+source/app/index.html
+source/app/kai.woff2
+source/app/g.txt
