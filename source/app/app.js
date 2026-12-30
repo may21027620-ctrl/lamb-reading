@@ -112,6 +112,7 @@ function home(){const d=dayOf(),n=d.reads,k=Math.min(n,4),qd=(d.quiz||[]).filter
  ${n>=5&&!d.sticker?`<button class="big go" id=gochest>${ic('gift')}${zy('打開寶箱')}</button>`:`<button class="big ${n<5?'go':''}" id=govid>${ic(ear()?'hear':'play')}${zy(n?'再讀一遍':'開始讀經')}</button><button class=soft id=goself>${zy(ear()?'看影片':'自己讀')}</button>`}</div>
  ${n?`<div class=task><div class=row><h2>${zy('今天的三個問答')}</h2><div class=stars aria-label="答對 ${qd} 題">${(d.quiz||[0,0,0]).map(star).join('')}</div></div>
  ${qd<3?`<button class="big blue" id=goquiz>${zy(qd?'繼續回答':'開始回答')}</button>`:`<p>${zy('三題都答對了！')}</p>`}</div>`:''}`;
+ if(BOOK!=dueBook()){$('home').insertAdjacentHTML('beforeend',`<button class=soft id=goweek>${zy('回到這禮拜')}</button>`);$('goweek').onclick=()=>{useBook(dueBook());draw();scrollTo(0,0)}}
  if($('govid')){$('govid').onclick=ear()?echo:watch;$('goself').onclick=ear()?watch:selfRead}if($('gochest'))$('gochest').onclick=chest;if($('goquiz'))$('goquiz').onclick=quiz}
 
 // The day's stamp: red after the first reading, gold after the fifth
@@ -141,7 +142,7 @@ V.onplay=()=>{hush();btn()};V.onpause=btn;
 V.ontimeupdate=()=>{const t=V.currentTime,dt=t-prev;prev=t;if(stopAt!==null){if(t>=stopAt){V.pause();stopAt=null}return}
  if(dt>0&&dt<1.5)heard+=dt;$('pbar').firstChild.style.width=Math.min(100,t/BOOK.end*100)+'%';if(t>=BOOK.end+1.2&&heard>BOOK.end*.8&&!$('player').hidden){V.pause();$('player').hidden=true;finished()}};
 // hold the whole film in memory, so that "listen to this verse" can jump anywhere
-fetch('psalm119.mp4').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const swap=()=>{V.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{});
+const film=B=>{V.src=B.film;fetch(B.film).then(r=>r.ok?r.blob():null).then(b=>{if(!b||BOOK!=B)return;const swap=()=>{if(BOOK==B)V.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{})};
 V.onerror=()=>{if(!$('player').hidden)$('ptask').innerHTML=esc('影片打不開，可以先用「自己讀」。')};
 $('pplay').onclick=()=>{if(V.ended){heard=0;prev=0;V.currentTime=0}V.paused?V.play().catch(()=>{}):V.pause()};
 $('pclose').innerHTML=zy('回家');
@@ -151,14 +152,14 @@ $('pclose').onclick=()=>{V.pause();$('player').hidden=true};
 const ear=()=>kids[kid]?.read=='ear';
 let turn=0;const nap=(ms,me)=>new Promise(r=>{const t0=Date.now(),i=setInterval(()=>{if(me!=turn||Date.now()-t0>=ms){clearInterval(i);r(me==turn)}},40)});
 // plays [a,b] of the recording; false when the child has left or it can't be played
-const verseSound=fetch('psalm119.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);let sound=null;
+let verseSound=null,sound=null;
 const speak=async([a,b],me)=>{if(me!=turn)return false;const o=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.03,d=b-a;o.buffer=sound;o.connect(g).connect(ac.destination);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.02);g.gain.setValueAtTime(1,t+d-.04);g.gain.linearRampToValueAtTime(0,t+d);o.start(t,a,d);const ok=await nap(d*1000+60,me);if(!ok)try{o.stop()}catch{}return ok};
 async function echo(){const me=++turn;try{ac=ac||new AudioContext();ac.resume()}catch{return watch()}$('self').hidden=false;$('self').scrollTop=0;
  $('self').innerHTML=`<div class=top><span class=num id=ev></span><button class=soft id=sclose>${zy('回家')}</button></div><div class=page><svg class=lam viewBox="0 0 190 180"></svg><div class=whose id=whose></div><div class="verse one" id=el></div><div class=thin><i id=ep></i></div></div>`;
  $('sclose').onclick=()=>{turn++;V.pause();stopAt=null;$('self').hidden=true};
  const all=[];BOOK.verses.forEach(v=>v.lines.forEach((l,i)=>{const p=all.at(-1),t=v.t[i];if(p&&p.n==v.n&&t[0]<p.t[1]){p.l.push(l);p.t=[p.t[0],t[1]]}else all.push({n:v.n,l:[l],t:[...t]})}));say('go',.1);if(!await nap(2300,me))return;
- try{sound??=await ac.decodeAudioData((await verseSound).slice(0))}catch{}if(me!=turn)return;if(!sound){$('self').hidden=true;return watch()}
+ try{const B=BOOK,x=sound||await ac.decodeAudioData((await verseSound).slice(0));if(BOOK==B)sound=x}catch{}if(me!=turn)return;if(!sound){$('self').hidden=true;return watch()}
  for(const [i,x] of all.entries()){$('ev').textContent=x.n;$('el').innerHTML=x.l.map(l=>`<span class=z>${cells(l)}</span>`).join('');$('whose').className='whose';$('whose').innerHTML=ic('hear')+zy('聽小羊唸');
   if(!await speak(x.t,me))return;chime([880]);$('whose').className='whose you';$('whose').innerHTML=ic('mic')+zy('換你唸');
   const d=(x.t[1]-x.t[0])*1000;if(!await nap(Math.max(1900,d*1.35+500),me))return;$('ep').style.width=(i+1)/all.length*100+'%'}
@@ -187,8 +188,12 @@ const voice={db:null,open(){return this.db??=new Promise((ok,no)=>{const r=index
  async wipe(k){const ks=await this.run('readonly',s=>s.getAllKeys());for(const x of ks||[])if(String(x).startsWith(k+'|'))this.run('readwrite',s=>s.delete(x))}};
 // The church's reading plan for Psalm 119: [the day it should be known by heart, first verse, last verse]
 const PLAN=[['2026-11-08',28,32],['2026-11-15',33,37],['2026-11-22',38,42],['2026-11-29',43,48],['2026-12-06',49,53],['2026-12-13',54,59],['2026-12-20',60,65],['2026-12-27',66,70],['2027-01-03',71,75],['2027-01-10',76,80],['2027-01-17',81,86],['2027-01-24',87,92],['2027-01-31',93,98],['2027-02-07',99,105],['2027-02-14',106,110]];
-const md=d=>+d.slice(5,7)+'/'+ +d.slice(8), nowPlan=()=>PLAN.find(p=>p[0]>=today()), bookPlan=()=>PLAN.find(p=>p[1]==BOOK.verses[0].n);
-const plan=()=>{const now=nowPlan();return `<details><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，第六天複習，第七天五節連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${p==now?`<em>${zy('這禮拜')}</em>`:''}</li>`).join('')}</ol></details>`};
+const md=d=>+d.slice(5,7)+'/'+ +d.slice(8), nowPlan=()=>PLAN.find(p=>p[0]>=today()), planOf=b=>PLAN.find(p=>p[1]==b.verses[0].n), bookPlan=()=>planOf(BOOK);
+// The passage in use: this week's, or the latest recorded one before it; a child may open another from the plan for this visit
+let BOOK=null,QUIZ=[];const dueBook=()=>{const n=nowPlan();return BOOKS.findLast?.(b=>!n||b.verses[0].n<=n[1])||BOOKS.filter(b=>!n||b.verses[0].n<=n[1]).at(-1)||BOOKS[0]};
+function useBook(b){if(b==BOOK)return;BOOK=b;QUIZ=QUIZZES[b.id];stopAt=null;sound=null;verseSound=fetch(b.sound).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);film(b)}
+useBook(dueBook());
+const plan=()=>{const now=nowPlan();return `<details><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，第六天複習，第七天五節連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></details>`};
 const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
  $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy('這個禮拜背五節'):zy('背五節經文')}</h1>${bookPlan()?`<p class=due><b>${md(bookPlan()[0])}</b>${zy('背完')}</p>`:''}<ol class=fold aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
@@ -196,6 +201,7 @@ function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,ne
  <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(L.done?'再背一次':'五節連起來背')}</button></div>
  ${plan()}`;
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
+ $('learn').querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{tick();useBook(BOOKS.find(b=>b.id==x.dataset.b));show('home');scrollTo(0,0)});
  $('gomem').onclick=()=>next?practise(next):recite('all')}
 const mark=c=>/[，。；：、？！」]/.test(c[0]);
 const masked=(line,lv,li,n)=>{let out='';line.forEach((c,i)=>{if(mark(c))return;const hide=lv==4||(lv==3&&i>0)||(lv==2&&(i*3+li*2+n)%5<2);let t=cell(c);for(let j=i+1;line[j]&&mark(line[j]);j++)t+=cell(line[j]);
@@ -252,7 +258,7 @@ function quiz(){const i=dayOf().quiz.findIndex(x=>!x);if(i<0){return}const q=pic
   const left=d.quiz.some(x=>!x);$('say').innerHTML=`<button class=big id=qn>${zy(left?'答對了！下一題':'三題都答對了！')}</button>`;$('qn').scrollIntoView({block:'nearest'});$('qn').focus({preventScroll:true});$('qn').onclick=()=>{if(left)quiz();else shut()}})}
 
 // ---------- stickers and record ----------
-function album(){const o=owned(),n=STICKERS.filter(s=>o[s.id]).length;$('album').innerHTML=`<h1>${zy('我的貼紙簿')}</h1><p>一天讀滿五遍，就能得到一張。已經收集 ${n} 張，一共 ${STICKERS.length} 張。</p>${learned().done?`<div class=bell>${bell}<div><h2>${zy('得到金鈴鐺！')}</h2><p>${zy(BOOK.name)}</p></div></div>`:''}<div class=album>${STICKERS.map(s=>`<figure class="${o[s.id]?'':'off'}"><svg viewBox="0 0 120 120" aria-hidden="true">${ART.sticker[s.id]}</svg><figcaption>${o[s.id]?zy(s.name):'？'}</figcaption><small>${o[s.id]?esc(s.ref)+(o[s.id]>1?'　×'+o[s.id]:''):'還沒得到'}</small></figure>`).join('')}</div>`}
+function album(){const o=owned(),n=STICKERS.filter(s=>o[s.id]).length;$('album').innerHTML=`<h1>${zy('我的貼紙簿')}</h1><p>一天讀滿五遍，就能得到一張。已經收集 ${n} 張，一共 ${STICKERS.length} 張。</p>${BOOKS.filter(b=>kids[kid]?.mem?.[b.id]?.done).map(b=>`<div class=bell>${bell}<div><h2>${zy('得到金鈴鐺！')}</h2><p>${zy(b.name)}<span class=num>${b.verses[0].n}–${b.verses.at(-1).n}</span></p></div></div>`).join('')}<div class=album>${STICKERS.map(s=>`<figure class="${o[s.id]?'':'off'}"><svg viewBox="0 0 120 120" aria-hidden="true">${ART.sticker[s.id]}</svg><figcaption>${o[s.id]?zy(s.name):'？'}</figcaption><small>${o[s.id]?esc(s.ref)+(o[s.id]>1?'　×'+o[s.id]:''):'還沒得到'}</small></figure>`).join('')}</div>`}
 function report(){const from=new Date();from.setDate(from.getDate()-6);const a=key(from),w=mine().filter(x=>x.date>=a&&x.date<=today()),L=learned(),got=BOOK.verses.filter(v=>L[v.n]?.ok).map(v=>v.n);
  return `【兒童讀經詩歌】${kids[kid].name}\n${md(a)}～${md(today())}　詩篇 119:${BOOK.verses[0].n}–${BOOK.verses.at(-1).n}\n讀經：${w.filter(x=>x.reads).length} 天，一共 ${w.reduce((q,x)=>q+x.reads,0)} 遍\n讀滿五遍：${w.filter(x=>x.reads>=5).length} 天\n答對問答：${w.reduce((q,x)=>q+(x.quiz||[]).filter(Boolean).length,0)} 題\n背起來：${got.length?got.join('、')+' 節':'還在練習'}${L.done?'（五節連背完成）':''}`}
 function log(){const now=new Date();mon=mon||new Date(now.getFullYear(),now.getMonth(),1);const y=mon.getFullYear(),m=mon.getMonth(),n=new Date(y,m+1,0).getDate(),all=mine(),d=dayOf(),k=kids[kid]||{};
@@ -297,14 +303,14 @@ function choose(id=null,keep=''){edit=id;const k=kids[id];if(k){which=k.lamb||0;
  if($('back'))$('back').onclick=people;paint();tune();
  $('kf').onsubmit=e=>{e.preventDefault();const name=$('kname').value.trim();if(!name){step(2);$('kname').placeholder='先寫上小名喔';$('kname').focus();return}
   const i=edit||'k'+Date.now().toString(36);put('kids',i,{...(kids[i]||{since:today()}),name,color,lamb:which,read:how});if(!edit){which=0;color=0}edit=null;enter(i)}}
-function enter(id){kid=id;greeted=false;greet();remember(id);shown=-1;$('kids').hidden=true;show('home');if(SITE&&invite()&&!asked&&!kids[id].cls){asked=true;joinClass(invite())}}
+function enter(id){kid=id;useBook(dueBook());greeted=false;greet();remember(id);shown=-1;$('kids').hidden=true;show('home');if(SITE&&invite()&&!asked&&!kids[id].cls){asked=true;joinClass(invite())}}
 function show(v){view=v;if(v=='log')v=view='album';for(const s of['home','learn','album'])$(s).hidden=s!=v;$('log').hidden=$('grown').hidden=v!='album';draw()}
 let on='';
 function draw(){if(!kid||!kids[kid])return;on=today();pasture();const k=kids[kid];document.body.classList.toggle('zi',k.read=='zi');$('who').querySelector('span').textContent=k.name;$('who').querySelector('i').innerHTML=face(k.lamb||0,k.color||0);
  $('bank').innerHTML=star(1)+wise();const open=$('adult')?.open;({home,learn,album:()=>{log();album()}})[view]();if(open&&$('adult'))$('adult').open=true;
  $('nav').innerHTML=[['home','讀經','book'],['learn','背經','heart'],['album','獎品','gift']].map(([i,s,p])=>`<button data-v=${i} aria-current=${i==view}>${ic(p)}${zy(s)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tick();show(b.dataset.v);scrollTo(0,0)})}
 $('who').onclick=()=>people();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&kid&&today()!=on)draw()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&kid&&today()!=on){if($('player').hidden&&$('self').hidden&&$('mem').hidden)useBook(dueBook());draw()}});
 let ready=false;
 $('scene').insertAdjacentHTML('beforeend',tuneBtn);tune();$('bg').innerHTML=ART.back(0);if(quiet){$('fg').innerHTML=ART.front(0,1,COL[0])}else requestAnimationFrame(frame);
 $('home').innerHTML=`<h1>${zy('小羊來了，等一下喔')}</h1>`;

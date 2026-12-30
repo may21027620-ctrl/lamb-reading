@@ -1,7 +1,7 @@
 // node build.mjs [config file] → public/, ready to upload
 import {build} from 'esbuild';import fs from 'fs';import crypto from 'crypto';
 const A='../app/',P='public/',cfg=process.argv[2]||'site-config.js';fs.rmSync(P,{recursive:true,force:true});fs.mkdirSync(P);
-for(const f of fs.readdirSync(A).filter(f=>/^(app|art|data)\.js$|\.(mp3|woff2)$|^psalm119\.mp4$/.test(f)))fs.copyFileSync(A+f,P+f);
+for(const f of fs.readdirSync(A).filter(f=>/^(app|art|data)\.js$|\.(mp3|woff2)$|^ps[a-z]*119.*\.mp4$/.test(f)))fs.copyFileSync(A+f,P+f);
 fs.copyFileSync(cfg,P+'site-config.js');fs.writeFileSync(P+'plan.js','window.'+/const (PLAN=\[\[.*\]\];)/.exec(fs.readFileSync(A+'app.js','utf8'))[1]+'\n');
 let h=fs.readFileSync(A+'index.html','utf8').replace(/<meta name="claude:[^>]*>\n?/g,'');
 h=h.replace('</title>','</title>\n<meta name="description" content="一天五遍，跟著小羊讀聖經、背聖經。"><meta name="theme-color" content="#c4e8fa"><meta name="robots" content="noindex"><meta property="og:type" content="website"><meta property="og:title" content="兒童讀經詩歌"><meta property="og:description" content="一天五遍，跟著小羊讀聖經、背聖經。"><meta property="og:image" content="https://may21027620-ctrl.github.io/lamb-reading/share.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="兒童讀經詩歌">')

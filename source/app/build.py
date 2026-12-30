@@ -49,13 +49,14 @@ const chest=`<svg viewBox="0 0 240 220" width="100%" height="100%" aria-hidden="
 return {back,front,lamb:(x,y,k,t,m,c,n)=>dye(lamb(x,y,k,t,0,m),c,n),sticker,apple,chest};
 })();''')
 open('art.js','w').write('\n'.join(art))
-d=json.load(open('../vid/s1/d9.json'))
-V=[]
-for n in range(71,76):
-    ls=[l for p in d['pages'] if p['v']==n for l in p['lines']]
-    V.append(dict(n=n,s=round(ls[0][0]['s']-.15,2),e=round(ls[-1][-1]['e']+.25,2),lines=[[x for c in l for x in ([[c['c'],c['z']]]+([[c['p'],'']] if 'p' in c else []))] for l in ls],t=[[round(l[0]['s']-.08,2),round(l[-1]['e']+.14,2)] for l in ls]))
-T={v['n']:''.join(x[0] for l in v['lines'] for x in l) for v in V}
-B=dict(id='ps119-71',name='詩篇一百一十九篇',end=round(V[-1]['e']+.1,2),verses=V)
+def book(f,id,a,film,sound):
+    d=json.load(open('../vid/s1/%s.json'%f));V=[]
+    for n in range(a,a+5):
+        ls=[l for p in d['pages'] if p['v']==n for l in p['lines']]
+        V.append(dict(n=n,s=round(ls[0][0]['s']-.15,2),e=round(ls[-1][-1]['e']+.25,2),lines=[[x for c in l for x in ([[c['c'],c['z']]]+([[c['p'],'']] if 'p' in c else []))] for l in ls],t=[[round(l[0]['s']-.08,2),round(l[-1]['e']+.14,2)] for l in ls]))
+    return dict(id=id,name='詩篇一百一十九篇',film=film,sound=sound,end=round(V[-1]['e']+.1,2),verses=V)
+BS=[book('d9','ps119-71',71,'psalm119.mp4','psalm119.mp3'),book('d10','ps119-76',76,'ps119-76.mp4','ps119-76.mp3')]
+T={v['n']:''.join(x[0] for l in v['lines'] for x in l) for B in BS for v in B['verses']};B=BS[0]
 TASKS=[['第一遍，跟著小羊聽和唸','草原開花了！'],['第二遍，大聲唸出來','草原長出新的樹！'],['第三遍，小小聲唸','樹上結果子，蝴蝶也來了！'],['第四遍，站起來唸','小鹿和朋友來找你了！'],['第五遍，唸給家人聽','天上出現彩虹了！']]
 Q=[(72,'你口中的律法，勝過千萬的什麼？',['金銀','玩具','糖果']),(73,'「你的手造作我」，是誰的手？',['神的手','國王的手','小羊的手']),(74,'敬畏神的人看見我，就怎麼樣？',['喜樂','生氣','害怕']),
 (71,'我受苦，為要使我學習什麼？',['神的律例','游泳','畫畫']),(73,'求神賜我什麼，可以學習誡命？',['悟性','金銀','新衣服']),(75,'神的判語是怎麼樣的？',['公義的','隨便的','不清楚的']),
@@ -63,12 +64,20 @@ Q=[(72,'你口中的律法，勝過千萬的什麼？',['金銀','玩具','糖�
 (None,'我們今天讀的是哪一卷書？',['詩篇','創世記','馬太福音']),(73,'「你的手造作我」，下一句是什麼？',['建立我','忘記我','離開我']),(72,'神口中的律法，與我有什麼？',['有益','有水','有風']),
 (None,'我們讀的是詩篇第幾篇？',['一百一十九篇','二十三篇','第一篇']),(73,'有了悟性，可以學習神的什麼？',['誡命','衣服','房子']),(74,'「因我仰望」什麼？',['你的話','你的花','你的書']),
 (72,'什麼比千萬的金銀更好？',['神口中的律法','很多玩具','很大的房子']),(75,'「耶和華阿，我知道你的」什麼是公義的？',['判語','金銀','衣服']),(71,'受苦的時候，我可以學習什麼？',['你的律例','你的金銀','你的房子'])]
-QZ=[dict(q=q,a=a,v=T[v] if v else '詩篇第一百一十九篇') for v,q,a in Q]
+Q2=[(76,'神以什麼安慰我？',['慈愛','金銀','糖果']),(77,'「願你的」什麼臨到我，使我存活？',['憐恤','雨水','玩具']),(78,'「但我要默想你的」什麼？',['訓辭','金銀','花園']),
+(79,'「願敬畏你的人」，下一句是什麼？',['歸向我','忘記我','離開我']),(80,'「願我的」什麼在你的律例上完全？',['心','手','衣服']),(77,'什麼是我的喜樂？',['神的律法','很多糖果','新衣服']),
+(76,'「求你照著你對」誰所說的話？',['僕人','國王','小鳥']),(78,'驕傲人以什麼屈枉我？',['謊言','石頭','雨水']),(80,'我的心在神的什麼上完全？',['律例','金銀','玩具']),
+(77,'神的憐恤臨到我，使我怎麼樣？',['存活','生病','害怕']),(79,'「他們就知道你的」什麼？',['法度','衣服','房子']),(78,'別人說謊的時候，我要做什麼？',['默想神的話','跟著說謊','生氣']),
+(76,'「以慈愛」，下一句是什麼？',['安慰我','忘記我','離開我']),(80,'「使我不至」什麼？',['蒙羞','喜樂','唱歌']),(None,'我們讀的是詩篇第幾篇？',['一百一十九篇','二十三篇','第一篇']),
+(77,'「因你的律法是我的」什麼？',['喜樂','玩具','房子']),(79,'什麼人歸向我？',['敬畏神的人','驕傲的人','說謊的人']),(78,'「願驕傲人」怎麼樣？',['蒙羞','喜樂','唱歌'])]
+qz=lambda Q:[dict(q=q,a=a,v=T[v] if v else '詩篇第一百一十九篇') for v,q,a in Q]
+QS={'ps119-71':qz(Q),'ps119-76':qz(Q2)};QZ=[x for v in QS.values() for x in v]
 ST=[('lamb','小羊','詩篇 23 篇'),('dove','鴿子','創世記 8 章'),('grape','葡萄','約翰福音 15 章'),('deer','小鹿','詩篇 42 篇'),('rainbow','彩虹','創世記 9 章'),('lily','百合花','馬太福音 6 章'),('fish','魚','約翰福音 21 章'),('wheat','麥子','路得記 2 章'),('star','星星','馬太福音 2 章'),('pome','石榴','申命記 8 章'),('boat','小船','馬可福音 4 章'),('honey','蜂蜜','詩篇 19 篇'),('ant','螞蟻','箴言 6 章')]
 app=open('app.js').read()
 S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六',)]
 S+=[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
 OV={'的':'˙ㄉㄜ','們':'˙ㄇㄣ','了':'˙ㄌㄜ','著':'˙ㄓㄜ','什':'ㄕㄣˊ','麼':'˙ㄇㄜ','和':'ㄏㄜˊ','一':'ㄧ','不':'ㄅㄨˋ','與':'ㄩˇ','阿':'ㄚ','為':'ㄨㄟˋ','樂':'ㄌㄜˋ','得':'ㄉㄜˊ','更':'ㄍㄥˋ','還':'ㄏㄞˊ','應':'ㄧㄥˋ','使':'ㄕˇ','處':'ㄔㄨˋ','哪':'ㄋㄚˇ','幾':'ㄐㄧˇ','誰':'ㄕㄟˊ','喔':'ㄛ','待':'ㄉㄞˋ','長':'ㄓㄤˇ','都':'ㄉㄡ','簿':'ㄅㄨˋ','似':'ㄙˋ','吧':'˙ㄅㄚ','葡':'ㄆㄨˊ','萄':'ㄊㄠˊ','馬':'ㄇㄚˇ','螞':'ㄇㄚˇ','耶':'ㄧㄝ','蜂':'ㄈㄥ','行':'ㄒㄧㄥˊ','看':'ㄎㄢˋ','結':'ㄐㄧㄝ','放':'ㄈㄤˋ','便':'ㄅㄧㄢˋ','紀':'ㄐㄧˋ','句':'ㄐㄩˋ','氣':'ㄑㄧˋ','白':'ㄅㄞˊ','喜':'ㄒㄧˇ','蝴':'ㄏㄨˊ','蝶':'ㄉㄧㄝˊ','朵':'ㄉㄨㄛˇ','角':'ㄐㄧㄠˇ','帽':'ㄇㄠˋ','隻':'ㄓ','換':'ㄏㄨㄢˋ','選':'ㄒㄩㄢˇ','茶':'ㄔㄚˊ','奶':'ㄋㄞˇ','晚':'ㄨㄢˇ','勇':'ㄩㄥˇ','背':'ㄅㄟˋ','遮':'ㄓㄜ','藏':'ㄘㄤˊ','鐺':'ㄉㄤ','鈴':'ㄌㄧㄥˊ','頭':'ㄊㄡˊ','拜':'ㄅㄞˋ','間':'ㄐㄧㄢ'}
+OV.update({'子':'˙ㄗ','僕':'ㄆㄨˊ','憐':'ㄌㄧㄢˊ','恤':'ㄒㄩˋ','臨':'ㄌㄧㄣˊ','枉':'ㄨㄤˇ','屈':'ㄑㄩ','蒙':'ㄇㄥˊ','訓':'ㄒㄩㄣˋ','辭':'ㄘˊ','至':'ㄓˋ','度':'ㄉㄨˋ','說':'ㄕㄨㄛ','謊':'ㄏㄨㄤˇ','驕':'ㄐㄧㄠ','別':'ㄅㄧㄝˊ','要':'ㄧㄠˋ'})
 FIX=[('果子',1,'˙ㄗ'),('麥子',1,'˙ㄗ'),('鴿子',1,'˙ㄗ'),('房子',1,'˙ㄗ'),('衣服',1,'˙ㄈㄨ'),('名字',1,'˙ㄗ'),('時候',1,'˙ㄏㄡ'),('朋友',1,'˙ㄧㄡ'),('星星',1,'˙ㄒㄧㄥ'),('怎麼',1,'˙ㄇㄜ')]
 PU='，。；：、？！「」 '
 def zz(s):
@@ -78,13 +87,13 @@ def zz(s):
     it=iter(z); return [[c,''] if c in PU else [c,next(it)] for c in s]
 ZH={s:zz(s) for s in dict.fromkeys(S)}
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
-open('data.js','w').write('// The passage, the daily tasks, the question bank (a[0] is the right answer) and the stickers.\nconst BOOK='+J(B)+';\nconst TASKS='+J(TASKS)+';\nconst QUIZ=[\n'+',\n'.join(map(J,QZ))+'\n];\nconst STICKERS='+J([dict(id=a,name=b,ref=c) for a,b,c in ST])+';\n// text -> [character, zhuyin]\nconst ZH={\n'+',\n'.join(J(k)+':'+J(v) for k,v in ZH.items())+'\n};\n')
+open('data.js','w').write('// The passage, the daily tasks, the question bank (a[0] is the right answer) and the stickers.\nconst BOOKS='+J(BS)+';\nconst TASKS='+J(TASKS)+';\nconst QUIZZES={\n'+',\n'.join(J(k)+':[\n'+',\n'.join(map(J,v))+'\n]' for k,v in QS.items())+'\n};\nconst STICKERS='+J([dict(id=a,name=b,ref=c) for a,b,c in ST])+';\n// text -> [character, zhuyin]\nconst ZH={\n'+',\n'.join(J(k)+':'+J(v) for k,v in ZH.items())+'\n};\n')
 m={}
 for v in ZH.values():
     for c,z in v:
         if z: m.setdefault(c,[]); (z in m[c]) or m[c].append(z)
 print(' '.join(c+'/'.join(z) for c,z in sorted(m.items())))
-shutil.copy('src.html','index.html'); 
+shutil.copy('src.html','index.html')
 txt=set(open('src.html').read()+app+open('data.js').read()+''.join(c for c in map(chr,range(32,127)))+'ˊˇˋ˙ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧㄨㄩㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦ')
 names='小大安恩心宇晴子妤涵芯婷軒哲瑋翔傑凱文明華美玲芳雅慧欣怡君佳宜家豪志偉俊賢建國英雄光榮平和樂喜悅愛寶貝弟妹哥姐姊真善信望主得永生天地山水雨雪星月日花草木林森樺樹葉果米粒豆糖甜圓亮晨曦昕妍可朵彤筠蓁語詩詠歌頌讚謙遜忠誠仁義約書亞撒母耳但以理路加提摩太彼保羅雅各翰拿單彌迦馬利亞撒拉利百加結底波喬希承佑睿彥廷柏毅品澤浩辰奕丞宥勳祐儒謹瑞祥福'
 open('g.txt','w').write(''.join(txt)+names)
