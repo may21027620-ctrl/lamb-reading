@@ -1,6 +1,6 @@
 // node build.mjs [config file] → public/, ready to upload
 import {build} from 'esbuild';import fs from 'fs';import crypto from 'crypto';
-const A='../app/',P='public/',cfg=process.argv[2]||'site-config.example.js';fs.rmSync(P,{recursive:true,force:true});fs.mkdirSync(P);
+const A='../app/',P='public/',cfg=process.argv[2]||'site-config.js';fs.rmSync(P,{recursive:true,force:true});fs.mkdirSync(P);
 for(const f of fs.readdirSync(A).filter(f=>/^(app|art|data)\.js$|\.(mp3|woff2)$|^psalm119\.mp4$/.test(f)))fs.copyFileSync(A+f,P+f);
 fs.copyFileSync(cfg,P+'site-config.js');fs.writeFileSync(P+'plan.js','window.'+/const (PLAN=\[\[.*\]\];)/.exec(fs.readFileSync(A+'app.js','utf8'))[1]+'\n');
 let h=fs.readFileSync(A+'index.html','utf8').replace(/<meta name="claude:[^>]*>\n?/g,'');
