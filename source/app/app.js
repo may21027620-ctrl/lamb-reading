@@ -201,6 +201,8 @@ function verse(){const v=BOOK.verses[at];since=Date.now();stopAt=null;V.pause();
 
 // ---------- learning the week's five verses by heart ----------
 // Progress lives in the child's own row: mem[passage] = {verse: {lv: steps practised, ok: date}, done: date}
+// weeks have five to eight verses: say the right number
+const many=s=>s.replace(/五(?=節|隻)/,()=>'五六七八'[BOOK.verses.length-5]);
 const learned=()=>kids[kid]?.mem?.[BOOK.id]||{};
 const learn1=(n,v)=>put('kids',kid,{...kids[kid],mem:{...(kids[kid].mem||{}),[BOOK.id]:{...learned(),[n]:v}}});
 const bell=`<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 6V14" stroke="#e3b04e" stroke-width="6" stroke-linecap="round"/><path d="M12 62Q20 54 21 36Q22 14 40 14Q58 14 59 36Q60 54 68 62Z" fill="#fbdc8a" stroke="#e3b04e" stroke-width="4" stroke-linejoin="round"/><path d="M30 24Q26 32 27 44" stroke="#fff3c4" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="40" cy="68" r="8" fill="#e3b04e"/></svg>`;
@@ -217,12 +219,12 @@ let BOOK=null,QUIZ=[];const dueBook=()=>{const n=nowPlan();return BOOKS.findLast
 function useBook(b){if(b==BOOK)return;BOOK=b;QUIZ=QUIZZES[b.id];stopAt=null;sound=null;verseSound=fetch(b.sound).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);film(b)}
 useBook(dueBook());
 let planOpen=false;
-const plan=()=>{const now=nowPlan();return `<details id=planbox ${planOpen?'open':''}><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，第六天複習，第七天五節連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></details>`};
+const plan=()=>{const now=nowPlan();return `<details id=planbox ${planOpen?'open':''}><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，都會背了，再整段連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></details>`};
 const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
- $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy('這個禮拜背五節'):zy('背五節經文')}</h1>${bookPlan()?`<p class=due><b>${md(bookPlan()[0])}</b>${zy('背完')}</p>`:''}<ol class=fold aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
- <div class=task><h2>${zy(L.done?'得到金鈴鐺！':next?'背起一節，帶一隻小羊回家':'五隻小羊都回家了！')}</h2>${L.done?bell:''}
- <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(L.done?'再背一次':'五節連起來背')}</button></div>`;
+ $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy(many('這個禮拜背五節')):zy(many('背五節經文'))}</h1>${bookPlan()?`<p class=due><b>${md(bookPlan()[0])}</b>${zy('背完')}</p>`:''}<ol class="fold n${BOOK.verses.length}" aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
+ <div class=task><h2>${zy(many(L.done?'得到金鈴鐺！':next?'背起一節，帶一隻小羊回家':'五隻小羊都回家了！'))}</h2>${L.done?bell:''}
+ <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button></div>`;
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
  $('gomem').onclick=()=>next?practise(next):recite('all')}
 const mark=c=>/[，。；：、？！」]/.test(c[0]);
@@ -242,7 +244,7 @@ let rec=null,recTimer=null,url=null;const player=new Audio();
 const canRec=()=>!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
 function stopRec(){clearInterval(recTimer);if(rec&&rec.state!='inactive')rec.stop()}
 async function recite(v){const all=v=='all',id=all?'all':v.n,old=await voice.get(id);$('mem').hidden=false;$('mem').scrollTop=0;
- $('mem').innerHTML=`${topbar(zy('把經文背出來'))}<div class=page><div class=dots aria-label="最後一步">${'<i class=on></i>'.repeat(ear()?2:4)}</div><svg class=lam viewBox="0 0 190 180"></svg><h2 class=ask>${all?zy('五節連起來背'):`${zy('背這一節')}<span class=num>${v.n}</span>`}</h2>
+ $('mem').innerHTML=`${topbar(zy('把經文背出來'))}<div class=page><div class=dots aria-label="最後一步">${'<i class=on></i>'.repeat(ear()?2:4)}</div><svg class=lam viewBox="0 0 190 180"></svg><h2 class=ask>${all?zy(many('五節連起來背')):`${zy('背這一節')}<span class=num>${v.n}</span>`}</h2>
  <button class="big recb" id=recb>${ic('mic')}${zy('開始錄音')}</button><div class=say id=rsay aria-live=polite></div><button class="big blue" id=rplay ${old?'':'hidden'}>${ic('hear')}${zy('聽我背的')}</button>
  <details class=peek><summary>${zy('對一對經文')}</summary>${(all?BOOK.verses:[v]).map(x=>card(x,1)).join('')}</details>
  <button class=big id=rok>${ic('ok')}${zy('家人說背對了')}</button></div>`;
@@ -260,9 +262,9 @@ async function recite(v){const all=v=='all',id=all?'all':v.n,old=await voice.get
    $('recb').classList.remove('live');$('recb').innerHTML=ic('mic')+zy('重新錄一次');if(blob.size&&Date.now()-t0>1000){src(blob);$('rplay').hidden=false;$('rsay').innerHTML=zy('錄好了！聽聽看，再對一對經文')}else $('rsay').innerHTML=zy('太短了，再錄一次')};
   rec.start(1000);$('recb').disabled=false;$('recb').classList.add('live');$('rplay').hidden=true;const show=()=>{const q=Math.floor((Date.now()-t0)/1000);$('recb').innerHTML=`${ic('stop')}${zy('錄好了，停')}<span class=clock>${Math.floor(q/60)}:${pad(q%60)}</span>`;if(q>=(all?240:90))stopRec()};show();recTimer=setInterval(show,500)};
  $('rok').onclick=()=>{stopRec();player.pause();
-  if(all){put('kids',kid,{...kids[kid],mem:{...(kids[kid].mem||{}),[BOOK.id]:{...learned(),done:today()}}});draw();glitter();pop(`<h2>${zy('得到金鈴鐺！')}</h2><div class="pic pops">${bell}</div><p>${zy('五節經文，都在你心裡了！')}</p>`,'好喜樂！',()=>{shut();show('learn')});return}
+  if(all){put('kids',kid,{...kids[kid],mem:{...(kids[kid].mem||{}),[BOOK.id]:{...learned(),done:today()}}});draw();glitter();pop(`<h2>${zy('得到金鈴鐺！')}</h2><div class="pic pops">${bell}</div><p>${zy(many('五節經文，都在你心裡了！'))}</p>`,'好喜樂！',()=>{shut();show('learn')});return}
   learn1(v.n,{...(learned()[v.n]||{}),lv:4,ok:today()});draw();tada();say('good',.9);const L=learned(),left=BOOK.verses.filter(x=>!L[x.n]?.ok).length;
-  pop(`<svg class=lam viewBox="0 0 190 180"></svg><h2 class=pops>${zy('小羊回家了！')}</h2><p>${zy(left?'你把神的話藏在心裡了！':'五隻小羊都回家了！')}</p>`,left?'看看小羊的家':'五節連起來背',()=>{shut();show('learn');if(!left)recite('all')})}}
+  pop(`<svg class=lam viewBox="0 0 190 180"></svg><h2 class=pops>${zy('小羊回家了！')}</h2><p>${zy(many(left?'你把神的話藏在心裡了！':'五隻小羊都回家了！'))}</p>`,many(left?'看看小羊的家':'五節連起來背'),()=>{shut();show('learn');if(!left)recite('all')})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRec();hush()}});
 
 // ---------- three questions a day ----------
