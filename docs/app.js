@@ -5,7 +5,7 @@ const TONE={'ˊ':'M2 13L13 3','ˇ':'M1 4L7 13L14 3','ˋ':'M3 3L13 13'};
 const cell=([c,z])=>{let dot=z[0]=='˙';if(dot)z=z.slice(1);const t=TONE[z.slice(-1)];if(t)z=z.slice(0,-1);const q=[...z];
  return `<span class=c><b>${c}</b>${q.length?`<span class=y>${dot?'<i class=d></i>':''}${q.map((x,i)=>`<i>${x}${t&&i==q.length-1?`<svg viewBox="0 0 16 16"><path d="${t}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}</i>`).join('')}</span>`:''}</span>`};
 // closing marks stay on the line of the character before them
-const cells=a=>a.map((c,i)=>/[，。；：、？！」]/.test(c[0])?'':(()=>{let j=i+1,t=cell(c);if(!a[j]||!/[，。；：、？！」]/.test(a[j][0]))return t;while(a[j]&&/[，。；：、？！」]/.test(a[j][0]))t+=cell(a[j++]);return `<span class=k>${t}</span>`})()).join('');
+const cells=a=>a.map((c,i)=>/[，。；：、？！」』]/.test(c[0])?'':(()=>{let j=i+1,t=cell(c);if(!a[j]||!/[，。；：、？！」』]/.test(a[j][0]))return t;while(a[j]&&/[，。；：、？！」』]/.test(a[j][0]))t+=cell(a[j++]);return `<span class=k>${t}</span>`})()).join('');
 const zy=s=>`<span class=z role=text aria-label="${esc(s)}">${ZH[s]?cells(ZH[s]):esc(s)}</span>`;
 const pad=n=>String(n).padStart(2,'0'), key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, today=()=>key(new Date());
 const COL=['#7cbcf0','#ff9a8f','#ffcb57','#7ed3a0','#b99cf0','#ff9cc2'];
@@ -148,12 +148,13 @@ function paint(el,h,t,tp,f=.62,ax=.5,TL=BOOK.TL){const w=el.clientWidth;if(!w)re
   out+=`<g opacity="${o}" transform="translate(${(w*ax-cam[n]*s).toFixed(1)} ${(h-646*s).toFixed(1)}) scale(${s.toFixed(4)})">${r.svg}</g>`});el.innerHTML=out}
 // words that light up in time, for the readings and the hymns; i = which number of a character is its second
 const last1=(p,i)=>p.flat(2).filter(c=>c.length>2).at(-1)[i];
-function pageAt(P,i,t){let n=0;for(let j=1;j<P.length;j++)if(t>=Math.max(P[j][0][0][0][i]-1.4,Math.min(last1(P[j-1],i)+.7,P[j][0][0][0][i]-.25)))n=j;return n}
+const first1=(p,i)=>p.flat(2).find(c=>c.length>2)[i]; // a page may open with a quotation mark, which has no time of its own
+function pageAt(P,i,t){let n=0;for(let j=1;j<P.length;j++)if(t>=Math.max(first1(P[j],i)-1.4,Math.min(last1(P[j-1],i)+.7,first1(P[j],i)-.25)))n=j;return n}
 const lines=p=>p.map(l=>`<p>${l.map(x=>`<span class=z role=text>${cells(x)}</span>`).join('')}</p>`).join('');
 function light(el,dots,P,n,i,t){const cs=P[n].flat(2),e1=el.querySelectorAll('.c');let now=-1;cs.forEach((c,k)=>{if(c.length>2&&t>=c[i])now=k});const end=n<P.length-1?1e9:last1(P[n],i)+3;
  e1.forEach((e,k)=>{e.classList.toggle('sung',k<=now);e.classList.toggle('now',k==now&&t<end)});
  // three dots count the children in after a stretch without words
- const f=P[n][0][0][0][i],left=f-t;dots.style.visibility=f-(n?last1(P[n-1],i):-9)>3&&left>0&&left<4?'visible':'hidden';[...dots.children].forEach((d,k)=>d.classList.toggle('on',left<3-k))}
+ const f=first1(P[n],i),left=f-t;dots.style.visibility=f-(n?last1(P[n-1],i):-9)>3&&left>0&&left<4?'visible':'hidden';[...dots.children].forEach((d,k)=>d.classList.toggle('on',left<3-k))}
 function filming(){if($('player').hidden)return;requestAnimationFrame(filming);const t=V.currentTime,P=BOOK.show.map(p=>p[1]),n=pageAt(P,2,t);
  if(n!=shot){shot=n;$('ftext').innerHTML=(BOOK.show[n][0]?`<b class=vn>${BOOK.show[n][0]}</b>`:'')+lines(P[n])}light($('ftext'),$('fdots'),P,n,2,t);
  const ms=performance.now();if(ms-mf<(quiet?900:55))return;mf=ms;const g=$('player').querySelector('.stg');paint($('film'),g.offsetTop+g.offsetHeight,t,t)}
@@ -230,7 +231,7 @@ function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,ne
  <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button></div>`;
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
  $('gomem').onclick=()=>next?practise(next):recite('all')}
-const mark=c=>/[，。；：、？！」]/.test(c[0]);
+const mark=c=>/[，。；：、？！」』]/.test(c[0]);
 const masked=(line,lv,li,n)=>{let out='';line.forEach((c,i)=>{if(mark(c))return;const hide=lv==4||(lv==3&&i>0)||(lv==2&&(i*3+li*2+n)%5<2);let t=cell(c);for(let j=i+1;line[j]&&mark(line[j]);j++)t+=cell(line[j]);
  out+=hide?`<button class="k gap" aria-label="看一下這個字">${t}</button>`:`<span class=k>${t}</span>`});return `<span class=z>${out}</span>`};
 const card=(v,lv)=>`<div class=verse><small>${v.n}</small>${v.lines.map((l,i)=>masked(l,lv,i,v.n)).join('')}</div>`;
