@@ -35,6 +35,7 @@ async function syncNow(){if(busy)return classSync(1500);busy=true;let again=fals
   for(const [id,k] of Object.entries(kids)){if(!k.cls||k.cls.out)continue;const c=k.cls.code,d=cloudKid(id),j=c+JSON.stringify(d);if(cs.sent[id]==j)continue;
    try{await(await getCloud()).push(c,id,d);cs.sent[id]=j;csSave()}catch(e){if(e.code!='permission-denied')throw e;if(kids[id]?.cls){kids[id]={...kids[id],cls:{...kids[id].cls,out:1}};local.save();draw()}}}
  }catch(e){again=navigator.onLine}finally{busy=false}if(again)classSync(30000)}
+let named=false;async function classNames(){if(!SITE||named)return;named=true;for(const [id,k] of Object.entries(kids))if(k.cls&&!k.cls.out)try{const n=await(await getCloud()).className(k.cls.code);if(n&&kids[id]?.cls&&n!=kids[id].cls.name){put('kids',id,{...kids[id],cls:{...kids[id].cls,name:n}});draw()}}catch{named=false}}
 const leaveClass=id=>{const c=kids[id]?.cls;if(!c)return;delete cs.sent[id];if(!c.out)cs.gone.push([c.code,id]);csSave();classSync()};
 addEventListener('online',()=>classSync());addEventListener('visibilitychange',()=>{if(!document.hidden)classSync()});
 const invite=()=>/^#class=([A-Z2-9]{6})$/.exec(location.hash)?.[1];let asked=false;
@@ -308,5 +309,5 @@ let ready=false;
 $('scene').insertAdjacentHTML('beforeend',tuneBtn);tune();$('bg').innerHTML=ART.back(0);if(quiet){$('fg').innerHTML=ART.front(0,1,COL[0])}else requestAnimationFrame(frame);
 $('home').innerHTML=`<h1>${zy('小羊來了，等一下喔')}</h1>`;
 const hot=window.claude?.hot;hot?.snapshot(()=>({how,view,name:$('kname')?.value||'',color,which,edit,picking:!!$('kname')&&!$('kids').hidden}));
-open().then(()=>{ready=true;classSync(2500);const h=hot?.data||{};const r=remembered();if(r&&kids[r]){kid=r;show(['learn','album','log'].includes(h.view)?h.view:'home');if(SITE&&invite()&&!kids[r].cls){asked=true;joinClass(invite())}}if(h.picking){const e=kids[h.edit]?h.edit:null;choose(e,h.name);how=h.how||how;which=h.which||0;color=h.color||0;$('kids').querySelector(`.six [data-n="${which}"]`).click();if(h.name){$('goname').click();$('kname').value=h.name}}else if(!kid)people()});
+open().then(()=>{ready=true;classSync(2500);setTimeout(classNames,3000);const h=hot?.data||{};const r=remembered();if(r&&kids[r]){kid=r;show(['learn','album','log'].includes(h.view)?h.view:'home');if(SITE&&invite()&&!kids[r].cls){asked=true;joinClass(invite())}}if(h.picking){const e=kids[h.edit]?h.edit:null;choose(e,h.name);how=h.how||how;which=h.which||0;color=h.color||0;$('kids').querySelector(`.six [data-n="${which}"]`).click();if(h.name){$('goname').click();$('kname').value=h.name}}else if(!kid)people()});
 }

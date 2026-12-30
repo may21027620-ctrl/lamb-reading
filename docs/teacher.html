@@ -24,9 +24,11 @@ td{border-radius:9px}.r5{background:var(--sun)}.r1{background:#ffe3e8}.r0{backgr
 <div id="board" hidden style="display:grid;gap:16px">
 <div class="card wk"><button id="prev" aria-label="上一週">‹</button><div id="wk"></div><button id="next" aria-label="下一週">›</button></div><div id="sum"></div>
 <div class="card"><div class="bar"><p class="key"><i class="r5" style="margin-left:0"></i>讀滿五遍<i class="r1"></i>有讀<i class="r0"></i>還沒讀</p><div class="bar"><select id="sort" aria-label="排序"><option value="name">照名字排</option><option value="reads">照遍數排</option><option value="mem">照背經排</option></select><button id="csv" style="background:#f4ecef">下載報告</button></div></div><div id="list"></div></div>
+<div class="card"><div class="bar"><h2>班級：<span id="cname"></span></h2><button id="ren" style="background:#f4ecef">改名稱</button></div></div>
 <div class="card"><h2>邀請家長</h2><div class="bar"><div><div id="code"></div><div id="link"></div></div><button class="go" id="copy">傳連結給家長</button></div></div>
 <div class="card"><h2>這班的老師</h2><ul id="staff"></ul><form id="addt"><input id="tmail" type="email" placeholder="另一位老師的 Google 信箱" aria-label="老師的 Google 信箱"><button style="background:#f4ecef">加入老師</button></form></div></div></main></div>
 <p id="msg" role="status" style="max-width:1112px;margin:0 auto;padding:0 16px 30px"></p>
 <dialog id="make"><form id="mkform" method="dialog"><h2>開新班級</h2><input id="mkname" maxlength="30" placeholder="例如：低年級班" aria-label="班級名稱"><div class="bar"><button value="no" formnovalidate>取消</button><button class="go" value="yes">開班</button></div></form></dialog>
+<dialog id="rn"><form id="rnform" method="dialog"><h2>改班級名稱</h2><input id="rnname" maxlength="30" aria-label="新的班級名稱"><div class="bar"><button value="no" formnovalidate>取消</button><button class="go" value="yes">改好了</button></div></form></dialog>
 <dialog id="rm"><form id="rmform" method="dialog"><h2>移出「<span id="rmname"></span>」？</h2><p>老師後台的紀錄會刪除，不能復原。孩子裝置上自己的紀錄還在。</p><div class="bar"><button value="no">取消</button><button class="go" value="yes">移出</button></div></form></dialog>
 <script src="site-config.js"></script><script src="plan.js"></script><script type="module">if(window.SITE?.firebase)import('./teacher.js');else{const b=document.getElementById('login');b.disabled=true;b.textContent='老師後台還沒開放'}</script></body></html>

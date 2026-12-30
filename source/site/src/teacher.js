@@ -23,8 +23,10 @@ $('mkform').onsubmit=e=>{if(e.submitter?.value=='no')return;e.preventDefault();c
  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',id=[...crypto.getRandomValues(new Uint8Array(6))].map(x=>A[x%32]).join('');
  const b=writeBatch(db);b.set(doc(db,'staff',id),{name,teachers:[auth.currentUser.email]});b.set(doc(db,'classes',id),{name});await b.commit();$('mkname').value='';await load(id)}).then(()=>$('make').close())};
 function openClass(id){cur=id;week??=thisWeek();const c=classes.find(x=>x.id==id);$('tabs').querySelectorAll('[data-c]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==id));
- const link=new URL('./?openExternalBrowser=1#class='+id,location.href.replace(/[^/]*$/,'')).href;$('code').textContent=id;$('link').textContent=link;
- $('copy').onclick=()=>run(async()=>{const t=`【小羊讀經樂園】${c.name}\n請用 Safari 或 Chrome 打開，再按「加入班級」：\n${link}`;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text:t})}catch{}}else{await navigator.clipboard.writeText(t);msg('已經複製，可以貼到 LINE 群組了。')}});
+ const link=new URL('./?openExternalBrowser=1&v=2#class='+id,location.href.replace(/[^/]*$/,'')).href;$('code').textContent=id;$('link').textContent=link;
+ $('copy').onclick=()=>run(async()=>{const t=`【小羊讀經樂園】${c.name}\n請家長用 Safari 或 Chrome 打開，陪孩子選小羊、寫小名，再按「家長同意，加入」：\n${link}`;if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text:t})}catch{}}else{await navigator.clipboard.writeText(t);msg('已經複製，可以貼到 LINE 群組了。')}});
+ $('cname').textContent=c.name;$('ren').onclick=()=>{$('rnname').value=c.name;$('rn').showModal()};
+ $('rnform').onsubmit=e=>{if(e.submitter?.value=='no')return;e.preventDefault();const name=$('rnname').value.trim();if(!name)return;run(async()=>{const w=writeBatch(db);w.update(doc(db,'staff',id),{name});w.set(doc(db,'classes',id),{name});await w.commit();await load(id);msg('已經改成「'+name+'」。')}).then(()=>$('rn').close())};
  $('staff').innerHTML=c.teachers.map(t=>`<li>${esc(t)}</li>`).join('');
  $('addt').onsubmit=e=>{e.preventDefault();const m=$('tmail').value.trim().toLowerCase();if(!m)return;run(async()=>{await updateDoc(doc(db,'staff',id),{teachers:arrayUnion(m)});$('tmail').value='';await load(id);msg('已經加入 '+m+'，請對方用這個 Google 信箱登入。')})};
  stop?.();kids=null;draw();stop=onSnapshot(collection(db,'classes',id,'kids'),s=>{kids=s.docs.map(d=>({id:d.id,...d.data()}));draw()},e=>msg(why(e),1))}
