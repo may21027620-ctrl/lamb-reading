@@ -75,7 +75,8 @@ QS={'ps119-71':qz(Q),'ps119-76':qz(Q2)};QZ=[x for v in QS.values() for x in v]
 ST=[('lamb','小羊','詩篇 23 篇'),('dove','鴿子','創世記 8 章'),('grape','葡萄','約翰福音 15 章'),('deer','小鹿','詩篇 42 篇'),('rainbow','彩虹','創世記 9 章'),('lily','百合花','馬太福音 6 章'),('fish','魚','約翰福音 21 章'),('wheat','麥子','路得記 2 章'),('star','星星','馬太福音 2 章'),('pome','石榴','申命記 8 章'),('boat','小船','馬可福音 4 章'),('honey','蜂蜜','詩篇 19 篇'),('ant','螞蟻','箴言 6 章')]
 app=open('app.js').read()
 S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六',)]
-S+=[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
+SONGS=json.load(open('songs.json'))
+S+=[s['name'] for s in SONGS]+[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
 OV={'的':'˙ㄉㄜ','們':'˙ㄇㄣ','了':'˙ㄌㄜ','著':'˙ㄓㄜ','什':'ㄕㄣˊ','麼':'˙ㄇㄜ','和':'ㄏㄜˊ','一':'ㄧ','不':'ㄅㄨˋ','與':'ㄩˇ','阿':'ㄚ','為':'ㄨㄟˋ','樂':'ㄌㄜˋ','得':'ㄉㄜˊ','更':'ㄍㄥˋ','還':'ㄏㄞˊ','應':'ㄧㄥˋ','使':'ㄕˇ','處':'ㄔㄨˋ','哪':'ㄋㄚˇ','幾':'ㄐㄧˇ','誰':'ㄕㄟˊ','喔':'ㄛ','待':'ㄉㄞˋ','長':'ㄓㄤˇ','都':'ㄉㄡ','簿':'ㄅㄨˋ','似':'ㄙˋ','吧':'˙ㄅㄚ','葡':'ㄆㄨˊ','萄':'ㄊㄠˊ','馬':'ㄇㄚˇ','螞':'ㄇㄚˇ','耶':'ㄧㄝ','蜂':'ㄈㄥ','行':'ㄒㄧㄥˊ','看':'ㄎㄢˋ','結':'ㄐㄧㄝ','放':'ㄈㄤˋ','便':'ㄅㄧㄢˋ','紀':'ㄐㄧˋ','句':'ㄐㄩˋ','氣':'ㄑㄧˋ','白':'ㄅㄞˊ','喜':'ㄒㄧˇ','蝴':'ㄏㄨˊ','蝶':'ㄉㄧㄝˊ','朵':'ㄉㄨㄛˇ','角':'ㄐㄧㄠˇ','帽':'ㄇㄠˋ','隻':'ㄓ','換':'ㄏㄨㄢˋ','選':'ㄒㄩㄢˇ','茶':'ㄔㄚˊ','奶':'ㄋㄞˇ','晚':'ㄨㄢˇ','勇':'ㄩㄥˇ','背':'ㄅㄟˋ','遮':'ㄓㄜ','藏':'ㄘㄤˊ','鐺':'ㄉㄤ','鈴':'ㄌㄧㄥˊ','頭':'ㄊㄡˊ','拜':'ㄅㄞˋ','間':'ㄐㄧㄢ'}
 OV.update({'子':'˙ㄗ','僕':'ㄆㄨˊ','憐':'ㄌㄧㄢˊ','恤':'ㄒㄩˋ','臨':'ㄌㄧㄣˊ','枉':'ㄨㄤˇ','屈':'ㄑㄩ','蒙':'ㄇㄥˊ','訓':'ㄒㄩㄣˋ','辭':'ㄘˊ','至':'ㄓˋ','度':'ㄉㄨˋ','說':'ㄕㄨㄛ','謊':'ㄏㄨㄤˇ','驕':'ㄐㄧㄠ','別':'ㄅㄧㄝˊ','要':'ㄧㄠˋ'})
 FIX=[('果子',1,'˙ㄗ'),('麥子',1,'˙ㄗ'),('鴿子',1,'˙ㄗ'),('房子',1,'˙ㄗ'),('衣服',1,'˙ㄈㄨ'),('名字',1,'˙ㄗ'),('時候',1,'˙ㄏㄡ'),('朋友',1,'˙ㄧㄡ'),('星星',1,'˙ㄒㄧㄥ'),('怎麼',1,'˙ㄇㄜ')]
@@ -87,7 +88,7 @@ def zz(s):
     it=iter(z); return [[c,''] if c in PU else [c,next(it)] for c in s]
 ZH={s:zz(s) for s in dict.fromkeys(S)}
 J=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
-open('data.js','w').write('// The passage, the daily tasks, the question bank (a[0] is the right answer) and the stickers.\nconst BOOKS='+J(BS)+';\nconst TASKS='+J(TASKS)+';\nconst QUIZZES={\n'+',\n'.join(J(k)+':[\n'+',\n'.join(map(J,v))+'\n]' for k,v in QS.items())+'\n};\nconst STICKERS='+J([dict(id=a,name=b,ref=c) for a,b,c in ST])+';\n// text -> [character, zhuyin]\nconst ZH={\n'+',\n'.join(J(k)+':'+J(v) for k,v in ZH.items())+'\n};\n')
+open('data.js','w').write('// The passage, the daily tasks, the question bank (a[0] is the right answer) and the stickers.\nconst BOOKS='+J(BS)+';\n// the hymns, this month first; each character: [text, zhuyin, second in the sung file, second in the piano file]\nconst SONGS='+J(SONGS)+';\nconst TASKS='+J(TASKS)+';\nconst QUIZZES={\n'+',\n'.join(J(k)+':[\n'+',\n'.join(map(J,v))+'\n]' for k,v in QS.items())+'\n};\nconst STICKERS='+J([dict(id=a,name=b,ref=c) for a,b,c in ST])+';\n// text -> [character, zhuyin]\nconst ZH={\n'+',\n'.join(J(k)+':'+J(v) for k,v in ZH.items())+'\n};\n')
 m={}
 for v in ZH.values():
     for c,z in v:

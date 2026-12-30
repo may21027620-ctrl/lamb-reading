@@ -79,22 +79,22 @@ const say=async(n,wait=0)=>{hush();const me=speaking={n};window.lastSaid=n;try{a
 const greet=()=>{if(!greeted&&kid){greeted=true;say('hi',.2)}};
 // the hymn: starts with the first touch (browsers allow no sound before one) and rests while someone reads
 const hymn=new Audio('hymn.mp3');hymn.loop=true;hymn.preload='auto';let touched=false,music=true;try{music=localStorage.getItem(LS+'-music')!='off'}catch{}
-const tune=()=>{const reading=!$('player').hidden||!$('self').hidden||!$('mem').hidden;if(music&&touched&&!reading&&!document.hidden)hymn.play().catch(()=>{});else hymn.pause();
+const tune=()=>{const reading=!$('player').hidden||!$('self').hidden||!$('mem').hidden||!$('song').hidden;if(music&&touched&&!reading&&!document.hidden)hymn.play().catch(()=>{});else hymn.pause();
  document.querySelectorAll('.tune').forEach(b=>{b.classList.toggle('mute',!music);b.setAttribute('aria-pressed',music)})};
 const tuneBtn=`<button type=button class=tune aria-label="詩歌音樂"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 36V12L38 8V31" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round"/><ellipse cx="13" cy="36" rx="7" ry="5.500" fill="currentColor"/><ellipse cx="33" cy="31" rx="7" ry="5.500" fill="currentColor"/><path class="bar" d="M8 8L42 42" stroke="#e58fa4" stroke-width="5" stroke-linecap="round"/></svg></button>`;
-document.addEventListener('click',e=>{const b=e.target.closest?.('.tune'),first=!touched;touched=true;if(first&&kid&&$('kids').hidden&&$('player').hidden&&$('self').hidden&&!speaking)greet();if(b){if(!(first&&music))music=!music;try{localStorage.setItem(LS+'-music',music?'on':'off')}catch{}}tune()});
+document.addEventListener('click',e=>{const b=e.target.closest?.('.tune'),first=!touched;touched=true;if(first&&kid&&$('kids').hidden&&$('player').hidden&&$('self').hidden&&$('song').hidden&&!speaking)greet();if(b){if(!(first&&music))music=!music;try{localStorage.setItem(LS+'-music',music?'on':'off')}catch{}}tune()});
 document.addEventListener('visibilitychange',()=>tune());
-const readingWatch=new MutationObserver(()=>tune());for(const i of['player','self','mem'])readingWatch.observe($(i),{attributes:true,attributeFilter:['hidden']});
+const readingWatch=new MutationObserver(()=>tune());for(const i of['player','self','mem','song'])readingWatch.observe($(i),{attributes:true,attributeFilter:['hidden']});
 
 // ---------- the pasture ----------
 let shown=-1;
 function pasture(){const r=kid?Math.min(5,dayOf().reads):0;if(r!=shown){shown=r;$('bg').innerHTML=ART.back(r)}}
 let last=0;
 function frame(ms){requestAnimationFrame(frame);if(ms-last<55||document.hidden)return;last=ms;const t=ms/1000,k=kids[kid]||{},c=COL[k.color||0];
- if($('player').hidden&&$('self').hidden&&$('quiz').hidden&&$('kids').hidden&&$('pop').hidden&&$('mem').hidden)$('fg').innerHTML=ART.front(Math.max(0,shown),t,c,k.lamb);
+ if($('player').hidden&&$('self').hidden&&$('quiz').hidden&&$('kids').hidden&&$('pop').hidden&&$('mem').hidden&&$('song').hidden)$('fg').innerHTML=ART.front(Math.max(0,shown),t,c,k.lamb);
  document.querySelectorAll('.lam').forEach(s=>{if(s.getClientRects().length)s.innerHTML=ART.lamb(95,172,.8,t,s.dataset.m||'joy',s.dataset.c?COL[s.dataset.c]:c,s.dataset.n?+s.dataset.n:k.lamb)})}
 
-const IC={play:'<path d="M15 9.500Q15 6 18.500 8L37 21Q40 24 37 27L18.500 40Q15 42 15 38.500Z" fill="currentColor"/>',pause:'<path d="M17 11V37M31 11V37" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
+const IC={note:'<path d="M18 36V12L38 8V31" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round"/><ellipse cx="13" cy="36" rx="7" ry="5.500" fill="currentColor"/><ellipse cx="33" cy="31" rx="7" ry="5.500" fill="currentColor"/>',loop:'<path d="M10 25V20Q10 13 17 13H37M31 6L38 13L31 20M38 23V28Q38 35 31 35H11M17 42L10 35L17 28" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>',play:'<path d="M15 9.500Q15 6 18.500 8L37 21Q40 24 37 27L18.500 40Q15 42 15 38.500Z" fill="currentColor"/>',pause:'<path d="M17 11V37M31 11V37" stroke="currentColor" stroke-width="8" stroke-linecap="round"/>',
  hear:'<path d="M8 19H15L25 10V38L15 29H8Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M31 18Q35 24 31 30M37 13Q44 24 37 35" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round"/>',
  mic:'<rect x="17" y="5" width="14" height="24" rx="7" fill="currentColor"/><path d="M10 23Q10 36 24 36Q38 36 38 23M24 36V43" fill="none" stroke="currentColor" stroke-width="3.800" stroke-linecap="round"/>',
  stop:'<rect x="11" y="11" width="26" height="26" rx="6" fill="currentColor"/>',next:'<path d="M18 9L33 24L18 39" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -304,16 +304,52 @@ function choose(id=null,keep=''){edit=id;const k=kids[id];if(k){which=k.lamb||0;
  $('kf').onsubmit=e=>{e.preventDefault();const name=$('kname').value.trim();if(!name){step(2);$('kname').placeholder='先寫上小名喔';$('kname').focus();return}
   const i=edit||'k'+Date.now().toString(36);put('kids',i,{...(kids[i]||{since:today()}),name,color,lamb:which,read:how});if(!edit){which=0;color=0}edit=null;enter(i)}}
 function enter(id){kid=id;useBook(dueBook());greeted=false;greet();remember(id);shown=-1;$('kids').hidden=true;show('home');if(SITE&&invite()&&!asked&&!kids[id].cls){asked=true;joinClass(invite())}}
-function show(v){view=v;if(v=='log')v=view='album';for(const s of['home','learn','album'])$(s).hidden=s!=v;$('log').hidden=$('grown').hidden=v!='album';draw()}
+// ---------- the hymn of the month ----------
+// two recordings of each hymn (sung / piano only) that share one set of words; col 2 and 3 of a character are its second in each
+let song=null,how2='sing',again=true;try{again=localStorage.getItem(LS+'-again')!='off'}catch{}
+const AU={sing:new Audio(),play:new Audio()},got2={};for(const a of Object.values(AU))a.preload='none';
+const fetchSong=s=>{for(const m of['sing','play'])if(!got2[s[m]]){got2[s[m]]=s[m];fetch(s[m]).then(r=>r.ok?r.blob():null).then(b=>{if(b)got2[s[m]]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));else delete got2[s[m]]}).catch(()=>{delete got2[s[m]]})}};
+function sing(){fetchSong(SONGS[0]);const card=(s,i)=>`<div class="task tune1"><svg viewBox="460 366 1000 294" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART.back(5)}${ROAD}${ART.front(1,1.2,COL[kids[kid].color||0],kids[kid].lamb)}</svg><h2>${zy(s.name)}</h2><button class="big ${i?'':'go'}" data-s=${i} data-m=sing>${ic('hear')}${zy('聽著唱')}</button><button class="big blue" data-s=${i} data-m=play>${ic('note')}${zy('自己唱')}</button></div>`;
+ $('sing').innerHTML=`<h1>${zy('這個月的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<h1>${zy('以前的詩歌')}</h1>${SONGS.slice(1).map((s,i)=>card(s,i+1)).join('')}`:''}`;
+ $('sing').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSong(SONGS[b.dataset.s],b.dataset.m))}
+const ROAD='<path d="M800 664C900 610 1120 600 1060 556C1010 520 880 530 930 492C950 476 985 470 1000 462L1012 464C1000 476 985 486 985 498C990 520 1170 530 1160 575C1150 615 1080 620 1100 664Z" fill="#fdeccb" stroke="#f3dcae" stroke-width="5"/>';
+function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}page=-1;
+ $('song').innerHTML=`<div class=top><span>${zy(s.name)}</span><button class=soft id=songclose>${zy('回家')}</button></div><div id=songstage><svg id=songbg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id=songfg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div id=words><div id=ready aria-hidden=true><i></i><i></i><i></i></div><div id=lyr></div></div></div>
+ <div id=songctl><div class=thin><i></i></div><div class=row2><button class="big blue" id=songgo></button><button class=big id=songloop></button></div><div class="pace" id=songhow role=group></div></div>`;
+ $('song').hidden=false;$('songclose').onclick=()=>{AU[how2].pause();$('song').hidden=true};
+ $('songgo').onclick=()=>{const a=AU[how2];a.paused?a.play().catch(()=>{}):a.pause()};
+ $('songloop').onclick=()=>{again=!again;for(const k in AU)AU[k].loop=again;try{localStorage.setItem(LS+'-again',again?'on':'off')}catch{}songBtns()};
+ songBtns();AU[how2].play().catch(()=>{});words()}
+function songBtns(){if(!song)return;const a=AU[how2];$('songgo').innerHTML=ic(a.paused?'play':'pause')+zy(a.paused?'播放':'暫停');$('songloop').innerHTML=ic('loop')+zy('一直重複');$('songloop').setAttribute('aria-pressed',again);
+ $('songhow').innerHTML=[['sing','聽著唱'],['play','自己唱']].map(([i,n])=>`<button data-m=${i} aria-pressed=${i==how2}>${zy(n)}</button>`).join('');$('songhow').querySelectorAll('button').forEach(b=>b.onclick=()=>swap2(b.dataset.m))}
+// change between the two recordings at the same word
+const flat=s=>s.flat||(s.flat=s.pages.flat(3).filter(c=>c.length>2));
+function swap2(m){if(m==how2)return;const from=AU[how2],to=AU[m],was=!from.paused,F=flat(song),i=how2=='sing'?2:3,o=5-i,t=from.currentTime;let k=F.findIndex(c=>c[i]>t);const at=k==0?Math.max(0,F[0][o]-(F[0][i]-t)):k<0?F.at(-1)[o]+t-F.at(-1)[i]:F[k-1][o]+(t-F[k-1][i])/(F[k][i]-F[k-1][i])*(F[k][o]-F[k-1][o]);
+ from.pause();how2=m;const go=()=>{try{to.currentTime=Math.min(at,(to.duration||1e9)-.3)}catch{}};if(to.readyState)go();else to.addEventListener('loadedmetadata',go,{once:true});if(was)to.play().catch(()=>{});songBtns()}
+for(const a of Object.values(AU)){a.onplay=a.onpause=songBtns;a.onended=()=>{songBtns();if(!$('song').hidden)tada()};a.onerror=()=>{if(!$('song').hidden&&a==AU[how2]&&a.src)$('lyr').innerHTML=esc('歌還沒下載好，連上網路再試一次喔。')}}
+let page=-1;
+function words(){if(!song||$('song').hidden)return;requestAnimationFrame(words);const a=AU[how2],i=how2=='sing'?2:3,t=a.currentTime,P=song.pages,first=p=>p[0][0][0][i];
+ let n=0;for(let j=1;j<P.length;j++){const w=P[j-1].flat(2).filter(c=>c.length>2).at(-1)[i];if(t>=Math.max(first(P[j])-1.4,Math.min(w+.7,first(P[j])-.25)))n=j}
+ if(n!=page){page=n;$('lyr').innerHTML=P[n].map(l=>`<p>${l.map(x=>`<span class=z role=text>${cells(x)}</span>`).join('')}</p>`).join('');$('songbg').innerHTML=ART.back(song.scene[n])+(song.road.includes(n)?ROAD:'')}
+ const cs=P[n].flat(2),el=$('lyr').querySelectorAll('.c');let now=-1;cs.forEach((c,k)=>{if(c.length>2&&t>=c[i])now=k});const end=n<P.length-1?1e9:cs.filter(c=>c.length>2).at(-1)[i]+3;
+ el.forEach((e,k)=>{e.classList.toggle('sung',k<=now);e.classList.toggle('now',k==now&&t<end)});
+ // three dots count the singers in after a stretch without words
+ const f=first(P[n]),last=n?P[n-1].flat(2).filter(c=>c.length>2).at(-1)[i]:-9,left=f-t,dots=$('ready');dots.style.visibility=f-last>3&&left>0&&left<4?'visible':'hidden';[...dots.children].forEach((d,k)=>d.classList.toggle('on',left<3-k));
+ $('songctl').querySelector('.thin i').style.width=Math.min(100,t/(a.duration||80)*100)+'%';
+ const ms=performance.now();if(ms-sf<55)return;sf=ms;const T=quiet?1:ms/1000,k=kids[kid]||{};
+ $('songfg').innerHTML=ART.front(song.scene[n],T,COL[k.color||0],k.lamb)+(a.paused?'':[0,1,2,3].map(j=>{const q=(T*.22+j/4)%1;return `<g transform="translate(${1010+j%2*50+70*q+16*Math.sin(T*2+j)} ${520-210*q}) scale(${.9+.5*q})" opacity="${Math.sin(Math.PI*q).toFixed(2)}" fill="${COL[(j+3)%6]}" stroke="${COL[(j+3)%6]}"><path d="M8 0V-34L22 -28" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="1" cy="1" rx="8" ry="6"/></g>`}).join(''))}
+let sf=0;
+
+function show(v){view=v;if(v=='log')v=view='album';for(const s of['home','learn','sing','album'])$(s).hidden=s!=v;$('log').hidden=$('grown').hidden=v!='album';draw()}
 let on='';
 function draw(){if(!kid||!kids[kid])return;on=today();pasture();const k=kids[kid];document.body.classList.toggle('zi',k.read=='zi');$('who').querySelector('span').textContent=k.name;$('who').querySelector('i').innerHTML=face(k.lamb||0,k.color||0);
- $('bank').innerHTML=star(1)+wise();const open=$('adult')?.open;({home,learn,album:()=>{log();album()}})[view]();if(open&&$('adult'))$('adult').open=true;
- $('nav').innerHTML=[['home','讀經','book'],['learn','背經','heart'],['album','獎品','gift']].map(([i,s,p])=>`<button data-v=${i} aria-current=${i==view}>${ic(p)}${zy(s)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tick();show(b.dataset.v);scrollTo(0,0)})}
+ $('bank').innerHTML=star(1)+wise();const open=$('adult')?.open;({home,learn,sing,album:()=>{log();album()}})[view]();if(open&&$('adult'))$('adult').open=true;
+ $('nav').innerHTML=[['home','讀經','book'],['learn','背經','heart'],['sing','唱詩','note'],['album','獎品','gift']].map(([i,s,p])=>`<button data-v=${i} aria-current=${i==view}>${ic(p)}${zy(s)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tick();show(b.dataset.v);scrollTo(0,0)})}
 $('who').onclick=()=>people();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&kid&&today()!=on){if($('player').hidden&&$('self').hidden&&$('mem').hidden)useBook(dueBook());draw()}});
 let ready=false;
 $('scene').insertAdjacentHTML('beforeend',tuneBtn);tune();$('bg').innerHTML=ART.back(0);if(quiet){$('fg').innerHTML=ART.front(0,1,COL[0])}else requestAnimationFrame(frame);
 $('home').innerHTML=`<h1>${zy('小羊來了，等一下喔')}</h1>`;
 const hot=window.claude?.hot;hot?.snapshot(()=>({how,view,name:$('kname')?.value||'',color,which,edit,picking:!!$('kname')&&!$('kids').hidden}));
-open().then(()=>{ready=true;classSync(2500);setTimeout(classNames,3000);const h=hot?.data||{};const r=remembered();if(r&&kids[r]){kid=r;show(['learn','album','log'].includes(h.view)?h.view:'home');if(SITE&&invite()&&!kids[r].cls){asked=true;joinClass(invite())}}if(h.picking){const e=kids[h.edit]?h.edit:null;choose(e,h.name);how=h.how||how;which=h.which||0;color=h.color||0;$('kids').querySelector(`.six [data-n="${which}"]`).click();if(h.name){$('goname').click();$('kname').value=h.name}}else if(!kid)people()});
+open().then(()=>{ready=true;classSync(2500);setTimeout(classNames,3000);const h=hot?.data||{};const r=remembered();if(r&&kids[r]){kid=r;show(['learn','sing','album','log'].includes(h.view)?h.view:'home');if(SITE&&invite()&&!kids[r].cls){asked=true;joinClass(invite())}}if(h.picking){const e=kids[h.edit]?h.edit:null;choose(e,h.name);how=h.how||how;which=h.which||0;color=h.color||0;$('kids').querySelector(`.six [data-n="${which}"]`).click();if(h.name){$('goname').click();$('kname').value=h.name}}else if(!kid)people()});
 }
