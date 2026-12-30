@@ -113,6 +113,8 @@ function home(){const d=dayOf(),n=d.reads,k=Math.min(n,4),qd=(d.quiz||[]).filter
  ${n?`<div class=task><div class=row><h2>${zy('今天的三個問答')}</h2><div class=stars aria-label="答對 ${qd} 題">${(d.quiz||[0,0,0]).map(star).join('')}</div></div>
  ${qd<3?`<button class="big blue" id=goquiz>${zy(qd?'繼續回答':'開始回答')}</button>`:`<p>${zy('三題都答對了！')}</p>`}</div>`:''}`;
  if(BOOK!=dueBook()){$('home').insertAdjacentHTML('beforeend',`<button class=soft id=goweek>${zy('回到這禮拜')}</button>`);$('goweek').onclick=()=>{useBook(dueBook());draw();scrollTo(0,0)}}
+ $('home').insertAdjacentHTML('beforeend',plan());const box=$('planbox');box.ontoggle=()=>{if(box.open&&!planOpen)box.querySelector('.here')?.scrollIntoView({block:'center',behavior:quiet?'auto':'smooth'});planOpen=box.open};
+ box.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{tick();planOpen=false;useBook(BOOKS.find(b=>b.id==x.dataset.b));show('home');scrollTo(0,0)});
  if($('govid')){$('govid').onclick=ear()?echo:watch;$('goself').onclick=ear()?watch:selfRead}if($('gochest'))$('gochest').onclick=chest;if($('goquiz'))$('goquiz').onclick=quiz}
 
 // The day's stamp: red after the first reading, gold after the fifth
@@ -214,15 +216,14 @@ const md=d=>+d.slice(5,7)+'/'+ +d.slice(8), nowPlan=()=>PLAN.find(p=>p[0]>=today
 let BOOK=null,QUIZ=[];const dueBook=()=>{const n=nowPlan();return BOOKS.findLast?.(b=>!n||b.verses[0].n<=n[1])||BOOKS.filter(b=>!n||b.verses[0].n<=n[1]).at(-1)||BOOKS[0]};
 function useBook(b){if(b==BOOK)return;BOOK=b;QUIZ=QUIZZES[b.id];stopAt=null;sound=null;verseSound=fetch(b.sound).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);film(b)}
 useBook(dueBook());
-const plan=()=>{const now=nowPlan();return `<details><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，第六天複習，第七天五節連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></details>`};
+let planOpen=false;
+const plan=()=>{const now=nowPlan();return `<details id=planbox ${planOpen?'open':''}><summary>${zy('讀經進度表')}</summary><p>日期是要背完的那一天。一天背一節，第六天複習，第七天五節連起來背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></details>`};
 const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
  $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy('這個禮拜背五節'):zy('背五節經文')}</h1>${bookPlan()?`<p class=due><b>${md(bookPlan()[0])}</b>${zy('背完')}</p>`:''}<ol class=fold aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
  <div class=task><h2>${zy(L.done?'得到金鈴鐺！':next?'背起一節，帶一隻小羊回家':'五隻小羊都回家了！')}</h2>${L.done?bell:''}
- <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(L.done?'再背一次':'五節連起來背')}</button></div>
- ${plan()}`;
+ <button class="big go" id=gomem>${ic('heart')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(L.done?'再背一次':'五節連起來背')}</button></div>`;
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
- $('learn').querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{tick();useBook(BOOKS.find(b=>b.id==x.dataset.b));show('home');scrollTo(0,0)});
  $('gomem').onclick=()=>next?practise(next):recite('all')}
 const mark=c=>/[，。；：、？！」]/.test(c[0]);
 const masked=(line,lv,li,n)=>{let out='';line.forEach((c,i)=>{if(mark(c))return;const hide=lv==4||(lv==3&&i>0)||(lv==2&&(i*3+li*2+n)%5<2);let t=cell(c);for(let j=i+1;line[j]&&mark(line[j]);j++)t+=cell(line[j]);
@@ -332,7 +333,7 @@ const TEMPO=[['慢慢',.8],['剛好',1],['快快',1.15]],beat=()=>{for(const a o
 const AU={sing:new Audio(),play:new Audio()},got2={};for(const a of Object.values(AU))a.preload='none';
 const fetchSong=s=>{for(const m of['sing','play'])if(!got2[s[m]]){got2[s[m]]=s[m];fetch(s[m]).then(r=>r.ok?r.blob():null).then(b=>{if(b)got2[s[m]]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));else delete got2[s[m]]}).catch(()=>{delete got2[s[m]]})}};
 function sing(){fetchSong(SONGS[0]);const card=(s,i)=>`<div class="task tune1"><svg viewBox="460 366 1000 294" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART.back(5)}${ROAD}${ART.front(1,1.2,COL[kids[kid].color||0],kids[kid].lamb)}</svg><h2>${zy(s.name)}</h2><p>${zy(s.first)}</p><button class="big ${i?'':'go'}" data-s=${i} data-m=sing>${ic('hear')}${zy('聽著唱')}</button><button class="big blue" data-s=${i} data-m=play>${ic('note')}${zy('自己唱')}</button></div>`;
- $('sing').innerHTML=`<h1>${zy('這個月的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<h1>${zy('以前的詩歌')}</h1>${SONGS.slice(1).map((s,i)=>card(s,i+1)).join('')}`:''}`;
+ $('sing').innerHTML=`<h1>${zy('新的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<h1>${zy('以前的詩歌')}</h1><div class=old>${SONGS.slice(1).map((s,i)=>`<button data-s=${i+1} data-m=sing>${ic('hear')}<span>${zy(s.name)}<small>${zy(s.first)}</small></span></button>`).join('')}</div>`:''}`;
  $('sing').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSong(SONGS[b.dataset.s],b.dataset.m))}
 const ROAD='<path d="M800 664C900 610 1120 600 1060 556C1010 520 880 530 930 492C950 476 985 470 1000 462L1012 464C1000 476 985 486 985 498C990 520 1170 530 1160 575C1150 615 1080 620 1100 664Z" fill="#fdeccb" stroke="#f3dcae" stroke-width="5"/>';
 function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}beat();page=-1;
