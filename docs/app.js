@@ -143,8 +143,8 @@ let heard=0,prev=0,stopAt=null;const V=$('vid');
 function watch(){const n=Math.min(dayOf().reads,4);heard=0;prev=0;stopAt=null;$('player').hidden=false;$('ptask').innerHTML=zy(TASKS[n][0]);$('pbar').firstChild.style.width=0;try{V.currentTime=0}catch{}pace();cam={};shot=-1;filming();V.play().catch(()=>{});btn()}
 // the scene fills the whole screen: h = where the ground meets the bottom of the free space, f = how much of h the picture takes
 let cam={},shot=-1,mf=0;
-function paint(el,h,t,tp,f=.62,ax=.5){const w=el.clientWidth;if(!w)return;const s=Math.max(w/1920,h*(w>h?.8:f)/640),k=kids[kid]||{},half=w/2/s,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};let out='';
- BOOK.TL.forEach(([n,a,b],i)=>{const o=i?sm(a-.35,a+.35,tp):1;if(tp<a-.35||tp>b+.35)return;const r=FILM.draw(n,t,Math.min(1,Math.max(0,(tp-a-.2)/(b-.7-a))),COL[k.color||0],k.lamb),lo=half*2*ax,hi=1920-half*2*(1-ax),to=Math.min(hi,Math.max(lo,r.x));cam[n]=cam[n]==null?to:cam[n]+(to-cam[n])*.08;
+function paint(el,h,t,tp,f=.62,ax=.5,TL=BOOK.TL){const w=el.clientWidth;if(!w)return;const s=Math.max(w/1920,h*(w>h?.8:f)/640),k=kids[kid]||{},half=w/2/s,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};let out='';
+ TL.forEach(([n,a,b],i)=>{const o=i?sm(a-.35,a+.35,tp):1;if(tp<a-.35||tp>b+.35)return;const r=FILM.draw(n,t,Math.min(1,Math.max(0,(tp-a-.2)/(b-.7-a))),COL[k.color||0],k.lamb),lo=half*2*ax,hi=1920-half*2*(1-ax),to=Math.min(hi,Math.max(lo,r.x));cam[n]=cam[n]==null?to:cam[n]+(to-cam[n])*.08;
   out+=`<g opacity="${o}" transform="translate(${(w*ax-cam[n]*s).toFixed(1)} ${(h-646*s).toFixed(1)}) scale(${s.toFixed(4)})">${r.svg}</g>`});el.innerHTML=out}
 // words that light up in time, for the readings and the hymns; i = which number of a character is its second
 const last1=(p,i)=>p.flat(2).filter(c=>c.length>2).at(-1)[i];
@@ -167,7 +167,8 @@ V.onplay=()=>{hush();btn()};V.onpause=btn;
 V.ontimeupdate=()=>{const t=V.currentTime,dt=t-prev;prev=t;if(stopAt!==null){if(t>=stopAt){V.pause();stopAt=null}return}
  if(dt>0&&dt<1.5)heard+=dt;$('pbar').firstChild.style.width=Math.min(100,t/BOOK.end*100)+'%';if(t>=BOOK.end+1.2&&heard>BOOK.end*.8&&!$('player').hidden){V.pause();$('player').hidden=true;finished()}};
 // hold the whole film in memory, so that "listen to this verse" can jump anywhere
-const film=B=>{FILM.cast({pages:B.show.slice(1).map(p=>({lines:p[1].map(l=>l.flat().filter(c=>c.length>2).map(c=>({s:c[2],e:c[3]})))})),title:B.show[0][1].flat(2).map(c=>({s:c[2],e:c[3]})),hops:B.hops});V.src=B.sound;fetch(B.sound).then(r=>r.ok?r.blob():null).then(b=>{if(!b||BOOK!=B)return;const swap=()=>{if(BOOK==B)V.src=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{})};
+const cast=B=>FILM.cast({pages:B.show.slice(1).map(p=>({lines:p[1].map(l=>l.flat().filter(c=>c.length>2).map(c=>({s:c[2],e:c[3]})))})),title:B.show[0][1].flat(2).map(c=>({s:c[2],e:c[3]})),hops:B.hops});
+const film=B=>{cast(B);V.src=B.sound;fetch(B.sound).then(r=>r.ok?r.blob():null).then(b=>{if(!b||BOOK!=B)return;const swap=()=>{if(BOOK==B)V.src=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{})};
 V.onerror=()=>{if(!$('player').hidden)$('ptask').innerHTML=esc('聲音打不開，可以先用「自己讀」。')};
 $('pplay').onclick=()=>{if(V.ended){heard=0;prev=0;V.currentTime=0}V.paused?V.play().catch(()=>{}):V.pause()};
 $('pclose').innerHTML=zy('回家');
@@ -335,15 +336,15 @@ function enter(id){kid=id;useBook(dueBook());greeted=false;greet();remember(id);
 let song=null,how2='sing',again=true,tempo=1;try{again=localStorage.getItem(LS+'-again')!='off';tempo=+localStorage.getItem(LS+'-tempo')||1}catch{}
 const TEMPO=[['慢慢',.8],['剛好',1],['快快',1.15]],beat=()=>{for(const a of Object.values(AU)){a.preservesPitch=a.webkitPreservesPitch=true;a.defaultPlaybackRate=a.playbackRate=tempo}};
 const AU={sing:new Audio(),play:new Audio()},got2={};for(const a of Object.values(AU))a.preload='none';
-const fetchSong=s=>{for(const m of['sing','play'])if(!got2[s[m]]){got2[s[m]]=s[m];fetch(s[m]).then(r=>r.ok?r.blob():null).then(b=>{if(b)got2[s[m]]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));else delete got2[s[m]]}).catch(()=>{delete got2[s[m]]})}};
+const fetchSong=s=>{for(const m of['sing','play'])if(!got2[s[m]]){got2[s[m]]=s[m];fetch(s[m]).then(r=>r.ok?r.blob():null).then(b=>{if(b){const u=got2[s[m]]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'})),a=AU[m];if(song==s&&!$('song').hidden&&(a.error||(m!=how2&&a.paused))){const bad=a.error,t=a.currentTime;a.src=u;beat();if(t)a.currentTime=t;if(bad&&m==how2){page=-1;a.play().catch(()=>{})}}}else delete got2[s[m]]}).catch(()=>{delete got2[s[m]]})}};
 function sing(){fetchSong(SONGS[0]);const card=(s,i)=>`<div class="task tune1"><svg viewBox="460 366 1000 294" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART.back(5)}${ROAD}${ART.front(1,1.2,COL[kids[kid].color||0],kids[kid].lamb)}</svg><h2>${zy(s.name)}</h2><p>${zy(s.first)}</p><button class="big ${i?'':'go'}" data-s=${i} data-m=sing>${ic('hear')}${zy('聽著唱')}</button><button class="big blue" data-s=${i} data-m=play>${ic('note')}${zy('自己唱')}</button></div>`;
- $('sing').innerHTML=`<h1>${zy('新的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<h1>${zy('以前的詩歌')}</h1><div class=old>${SONGS.slice(1).map((s,i)=>`<button data-s=${i+1} data-m=sing>${ic('hear')}<span>${zy(s.name)}<small>${zy(s.first)}</small></span></button>`).join('')}</div>`:''}`;
+ $('sing').innerHTML=`<h1>${zy('新的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<div class=old>${SONGS.slice(1).map((s,i)=>`<button data-s=${i+1} data-m=sing>${ic('hear')}<span>${zy(s.name)}<small>${zy(s.first)}</small></span></button>`).join('')}</div>`:''}`;
  $('sing').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSong(SONGS[b.dataset.s],b.dataset.m))}
 const ROAD='<path d="M800 664C900 610 1120 600 1060 556C1010 520 880 530 930 492C950 476 985 470 1000 462L1012 464C1000 476 985 486 985 498C990 520 1170 530 1160 575C1150 615 1080 620 1100 664Z" fill="#fdeccb" stroke="#f3dcae" stroke-width="5"/>';
-function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}beat();page=-1;
- $('song').innerHTML=`<div class=top><span>${zy(s.name)}</span><button class=soft id=songclose>${zy('回家')}</button></div><div id=songstage class=stg><svg id=songbg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id=songfg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class=words><div id=ready class=dots aria-hidden=true><i></i><i></i><i></i></div><div id=lyr class=lyr></div></div></div>
+function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}beat();page=-1;cam={};FILM.cast(s.film?{pages:s.pages.map(p=>({lines:p.map(l=>l.flat().filter(c=>c.length>2).map(c=>({s:c[2],e:c[2]+.4})))})),title:[],hops:[]}:{pages:[],title:[],hops:[]});
+ $('song').innerHTML=`<div class=top><span>${zy(s.name)}</span><button class=soft id=songclose>${zy('回家')}</button></div>${s.film?'<svg id=songfilm class=filmbg aria-hidden="true"></svg>':''}<div id=songstage class="stg ${s.film?'clear':''}"><svg id=songbg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id=songfg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class=words><div id=ready class=dots aria-hidden=true><i></i><i></i><i></i></div><div id=lyr class=lyr></div></div></div>
  <div id=songctl class=cbar><div class=thin><i></i></div><div class=row2><button class="big blue" id=songgo></button><button class=big id=songloop></button></div><div class="pace own" id=songhow role=group></div><div class="pace own" id=songpace role=group aria-label="速度"></div></div>`;
- $('song').hidden=false;$('songclose').onclick=()=>{AU[how2].pause();$('song').hidden=true};
+ $('song').classList.toggle('filmed',!!s.film);$('song').hidden=false;$('songclose').onclick=()=>{AU[how2].pause();$('song').hidden=true;cast(BOOK);cam={}};
  $('songgo').onclick=()=>{const a=AU[how2];a.paused?a.play().catch(()=>{}):a.pause()};
  $('songloop').onclick=()=>{again=!again;for(const k in AU)AU[k].loop=again;try{localStorage.setItem(LS+'-again',again?'on':'off')}catch{}songBtns()};
  songBtns();AU[how2].play().catch(()=>{});words()}
@@ -356,10 +357,10 @@ function swap2(m){if(m==how2)return;const from=AU[how2],to=AU[m],was=!from.pause
 for(const a of Object.values(AU)){a.onplay=a.onpause=songBtns;a.onended=()=>{songBtns();if(!$('song').hidden)tada()};a.onerror=()=>{if(!$('song').hidden&&a==AU[how2]&&a.src)$('lyr').innerHTML=esc('歌還沒下載好，連上網路再試一次喔。')}}
 let page=-1;
 function words(){if(!song||$('song').hidden)return;requestAnimationFrame(words);const a=AU[how2],i=how2=='sing'?2:3,t=a.currentTime,P=song.pages;
- const n=pageAt(P,i,t);if(n!=page){page=n;$('lyr').innerHTML=lines(P[n]);$('songbg').innerHTML=ART.back(song.scene[n])+(song.road.includes(n)?ROAD:'')}
+ const n=pageAt(P,i,t);if(n!=page){page=n;$('lyr').innerHTML=lines(P[n]);if(!song.film)$('songbg').innerHTML=ART.back(song.scene[n])+(song.road.includes(n)?ROAD:'')}
  light($('lyr'),$('ready'),P,n,i,t);
  $('songctl').querySelector('.thin i').style.width=Math.min(100,t/(a.duration||80)*100)+'%';
- const ms=performance.now();if(ms-sf<55)return;sf=ms;const T=quiet?1:ms/1000,k=kids[kid]||{};
+ const ms=performance.now();if(ms-sf<55)return;sf=ms;if(song.film){const g=$('songstage');return paint($('songfilm'),g.offsetTop+g.offsetHeight,quiet?1:ms/1000,t,undefined,undefined,song.film)}const T=quiet?1:ms/1000,k=kids[kid]||{};
  $('songfg').innerHTML=ART.front(song.scene[n],T,COL[k.color||0],k.lamb)+(a.paused?'':[0,1,2,3].map(j=>{const q=(T*.22+j/4)%1;return `<g transform="translate(${1010+j%2*50+70*q+16*Math.sin(T*2+j)} ${520-210*q}) scale(${.9+.5*q})" opacity="${Math.sin(Math.PI*q).toFixed(2)}" fill="${COL[(j+3)%6]}" stroke="${COL[(j+3)%6]}"><path d="M8 0V-34L22 -28" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="1" cy="1" rx="8" ry="6"/></g>`}).join(''))}
 let sf=0;
 

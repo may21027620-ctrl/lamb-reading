@@ -163,7 +163,7 @@ for l in lines:
         sc[cur].append(l)
     elif re.match(r'const (?!C=|tone|SC)\w+=',l): hp.append([l]);cur=None
     elif hp and l[:1]==' ': hp[-1].append(l)
-use=list(dict.fromkeys([x[0] for B in BS for x in B['TL']]+['night']))
+use=list(dict.fromkeys([x[0] for B in BS for x in B['TL']]+[x[0] for s in SONGS for x in s.get('film',[])]+['night']))
 hp='\n'.join('\n'.join(x) for x in hp);assert hp.count('const lamb=')==1;hp=hp.replace('const lamb=','const lamb0=')
 open('scenes.js','w').write('''// Scenes of the reading, the same drawings as in the videos (made by build.py from vid/ep2.html).
 const FILM=(()=>{
