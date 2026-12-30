@@ -1,5 +1,5 @@
 rules_version = '2';
-// 小羊讀經樂園：誰可以看、誰可以改
+// 兒童讀經詩歌：誰可以看、誰可以改
 service cloud.firestore {
   match /databases/{db}/documents {
     // 只有這裡的信箱可以開新班級。請把下一行換成您的 Google 信箱。
