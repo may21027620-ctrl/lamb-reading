@@ -1,5 +1,5 @@
 // Works without a network once opened: pages and code are fetched fresh first, everything else comes from the saved copy.
-const N='lamb-d8450b14af';
+const N='lamb-850ddc4e8f';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('lamb-')&&x!=N).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!='GET'||u.origin!=location.origin||r.headers.has('range'))return;
