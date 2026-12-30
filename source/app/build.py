@@ -46,15 +46,30 @@ ant:`<ellipse cx="60" cy="108" rx="50" ry="8" fill="#a9dc98"/><path d="M44 78L30
 honey:`<path d="M26 40H94Q108 70 92 108H28Q12 70 26 40Z" fill="#f5a623"/><path d="M26 40H94Q100 52 99 62Q88 74 78 62Q68 50 60 64Q50 80 40 62Q32 52 21 60Q21 50 26 40Z" fill="#ffd45e"/><rect x="20" y="26" width="80" height="18" rx="9" fill="#c98a4b"/><path d="M60 82l12 7v13l-12 6-12-6V89Z" fill="#fff3c4"/>`};
 const apple=`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 14C10 6 4 18 6 28C8 40 18 46 24 42C30 46 40 40 42 28C44 18 38 6 24 14Z" fill="#ef5b4c"/><path d="M24 14Q24 6 30 3" stroke="#8a5a3b" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M27 10Q36 2 42 8Q36 16 27 10Z" fill="#6bb35f"/><path d="M12 22Q13 17 17 16" stroke="#ffc4bb" stroke-width="3.500" fill="none" stroke-linecap="round"/></svg>`;
 const chest=`<svg viewBox="0 0 240 220" width="100%" height="100%" aria-hidden="true"><ellipse cx="120" cy="204" rx="100" ry="12" fill="#d99a1f"/><path d="M24 104Q24 30 120 30Q216 30 216 104Z" fill="#c98a4b"/><path d="M54 100Q52 48 72 40M186 100Q188 48 168 40" stroke="#ffd45e" stroke-width="14" fill="none"/><rect x="24" y="104" width="192" height="98" rx="12" fill="#a8663a"/><path d="M56 104V202M184 104V202" stroke="#ffd45e" stroke-width="14"/><rect x="18" y="94" width="204" height="20" rx="9" fill="#8a4f2a"/><rect x="96" y="84" width="48" height="56" rx="12" fill="#ffd45e"/><circle cx="120" cy="106" r="8" fill="#8a4f2a"/><path d="M120 108V126" stroke="#8a4f2a" stroke-width="8" stroke-linecap="round"/></svg>`;
-return {back,front,lamb:(x,y,k,t,m,c,n)=>dye(lamb(x,y,k,t,0,m),c,n),sticker,apple,chest};
+return {dye,back,front,lamb:(x,y,k,t,m,c,n)=>dye(lamb(x,y,k,t,0,m),c,n),sticker,apple,chest};
 })();''')
 open('art.js','w').write('\n'.join(art))
+BRK=['詩篇第~一百一十九篇','你對僕人~所說的話','在你的律例上~完全','因我仰望~你的話','勝過千萬的~金銀','七十一節~到七十五節','七十六節~到八十節'] # where a long line may turn on a narrow screen
+def split(l):
+    s=''.join(c['c'] for c in l)
+    for k in BRK:
+        if k.replace('~','')==s: i=k.index('~');return [l[:i],l[i:]]
+    assert len(s)<=7,('add a break for',s);return [l]
 def book(f,id,a,film,sound):
     d=json.load(open('../vid/s1/%s.json'%f));V=[]
     for n in range(a,a+5):
         ls=[l for p in d['pages'] if p['v']==n for l in p['lines']]
         V.append(dict(n=n,s=round(ls[0][0]['s']-.15,2),e=round(ls[-1][-1]['e']+.25,2),lines=[[x for c in l for x in ([[c['c'],c['z']]]+([[c['p'],'']] if 'p' in c else []))] for l in ls],t=[[round(l[0]['s']-.08,2),round(l[-1]['e']+.14,2)] for l in ls]))
-    return dict(id=id,name='詩篇一百一十九篇',film=film,sound=sound,end=round(V[-1]['e']+.1,2),verses=V)
+    # what the full-screen reading shows: pages of phrases, each character with its start and end
+    def one(l):
+        out=[]
+        for q in split(l):
+            cs=[]
+            for c in q: cs+=[[c['c'],c['z'],round(c['s'],2),round(c['e'],2)]]+([[c['p'],'']] if 'p' in c else [])
+            out.append(cs)
+        return out
+    show=[[0,[one(d['title']),one(d['title2'])]]]+[[p['v'],[one(l) for l in p['lines']]] for p in d['pages']]
+    return dict(show=show,TL=d['TL'],hops=d['hops'],id=id,name='詩篇一百一十九篇',film=film,sound=sound,end=round(V[-1]['e']+.1,2),verses=V)
 BS=[book('d9','ps119-71',71,'psalm119.mp4','psalm119.mp3'),book('d10','ps119-76',76,'ps119-76.mp4','ps119-76.mp3')]
 T={v['n']:''.join(x[0] for l in v['lines'] for x in l) for B in BS for v in B['verses']};B=BS[0]
 TASKS=[['第一遍，跟著小羊聽和唸','草原開花了！'],['第二遍，大聲唸出來','草原長出新的樹！'],['第三遍，小小聲唸','樹上結果子，蝴蝶也來了！'],['第四遍，站起來唸','小鹿和朋友來找你了！'],['第五遍，唸給家人聽','天上出現彩虹了！']]
@@ -76,12 +91,14 @@ ST=[('lamb','小羊','詩篇 23 篇'),('dove','鴿子','創世記 8 章'),('grap
 app=open('app.js').read()
 S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六',)]
 SONGS=json.load(open('songs.json'))
-S+=[s['name'] for s in SONGS]+[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
+S+=[s[k] for s in SONGS for k in('name','first')]+[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
 OV={'的':'˙ㄉㄜ','們':'˙ㄇㄣ','了':'˙ㄌㄜ','著':'˙ㄓㄜ','什':'ㄕㄣˊ','麼':'˙ㄇㄜ','和':'ㄏㄜˊ','一':'ㄧ','不':'ㄅㄨˋ','與':'ㄩˇ','阿':'ㄚ','為':'ㄨㄟˋ','樂':'ㄌㄜˋ','得':'ㄉㄜˊ','更':'ㄍㄥˋ','還':'ㄏㄞˊ','應':'ㄧㄥˋ','使':'ㄕˇ','處':'ㄔㄨˋ','哪':'ㄋㄚˇ','幾':'ㄐㄧˇ','誰':'ㄕㄟˊ','喔':'ㄛ','待':'ㄉㄞˋ','長':'ㄓㄤˇ','都':'ㄉㄡ','簿':'ㄅㄨˋ','似':'ㄙˋ','吧':'˙ㄅㄚ','葡':'ㄆㄨˊ','萄':'ㄊㄠˊ','馬':'ㄇㄚˇ','螞':'ㄇㄚˇ','耶':'ㄧㄝ','蜂':'ㄈㄥ','行':'ㄒㄧㄥˊ','看':'ㄎㄢˋ','結':'ㄐㄧㄝ','放':'ㄈㄤˋ','便':'ㄅㄧㄢˋ','紀':'ㄐㄧˋ','句':'ㄐㄩˋ','氣':'ㄑㄧˋ','白':'ㄅㄞˊ','喜':'ㄒㄧˇ','蝴':'ㄏㄨˊ','蝶':'ㄉㄧㄝˊ','朵':'ㄉㄨㄛˇ','角':'ㄐㄧㄠˇ','帽':'ㄇㄠˋ','隻':'ㄓ','換':'ㄏㄨㄢˋ','選':'ㄒㄩㄢˇ','茶':'ㄔㄚˊ','奶':'ㄋㄞˇ','晚':'ㄨㄢˇ','勇':'ㄩㄥˇ','背':'ㄅㄟˋ','遮':'ㄓㄜ','藏':'ㄘㄤˊ','鐺':'ㄉㄤ','鈴':'ㄌㄧㄥˊ','頭':'ㄊㄡˊ','拜':'ㄅㄞˋ','間':'ㄐㄧㄢ'}
 OV.update({'子':'˙ㄗ','僕':'ㄆㄨˊ','憐':'ㄌㄧㄢˊ','恤':'ㄒㄩˋ','臨':'ㄌㄧㄣˊ','枉':'ㄨㄤˇ','屈':'ㄑㄩ','蒙':'ㄇㄥˊ','訓':'ㄒㄩㄣˋ','辭':'ㄘˊ','至':'ㄓˋ','度':'ㄉㄨˋ','說':'ㄕㄨㄛ','謊':'ㄏㄨㄤˇ','驕':'ㄐㄧㄠ','別':'ㄅㄧㄝˊ','要':'ㄧㄠˋ'})
 FIX=[('果子',1,'˙ㄗ'),('麥子',1,'˙ㄗ'),('鴿子',1,'˙ㄗ'),('房子',1,'˙ㄗ'),('衣服',1,'˙ㄈㄨ'),('名字',1,'˙ㄗ'),('時候',1,'˙ㄏㄡ'),('朋友',1,'˙ㄧㄡ'),('星星',1,'˙ㄒㄧㄥ'),('怎麼',1,'˙ㄇㄜ')]
 PU='，。；：、？！「」 '
 def zz(s):
+    m=re.search(r'\d+',s) # numbers stay as numbers
+    if m: return (zz(s[:m.start()]) if m.start() else [])+[[m[0],'']]+(zz(s[m.end():]) if s[m.end():] else [])
     p=re.sub('[%s]'%PU,'',s); z=[OV.get(c,q[0]) for c,q in zip(p,pinyin(p,style=Style.BOPOMOFO))]; assert len(z)==len(p),(s,z)
     for ph,i,v in FIX:
         for m in re.finditer(ph,p): z[m.start()+i]=v
@@ -104,7 +121,7 @@ subprocess.run(['pyftsubset','../vid/iansui.ttf','--text-file=g.txt','--flavor=w
 import re,colorsys
 KEEP={'e8c39a','cda071','fbe6d0','d9ab7e','fdeee6','ffe6dc','f9cfc8','fff3f5','f3cdd6','efc7a6','fffdf8','eadfd2','fbe3d2','f3cdb8','f7b3ab','5a4a55','5b9bd0','ff9d94','6d5a62','5d4b53','a07a84'}
 # mountains lavender, brook clear blue, three candy greens, a sunny sun
-FIX={'a9cdc9':'#cfc3ec','7cc7e0':'#8fd0f2','cfe9a6':'#d3f0bd','a9d98c':'#b4e6b0','83c674':'#9bdcaa','bfe8f5':'#c4e8fa','fff3da':'#fff1d6'}
+FIX={'26336e':'#8fa0dc','4a4a8f':'#b9aee6','a9cdc9':'#cfc3ec','7cc7e0':'#8fd0f2','cfe9a6':'#d3f0bd','a9d98c':'#b4e6b0','83c674':'#9bdcaa','bfe8f5':'#c4e8fa','fff3da':'#fff1d6'}
 def mac(m):
     x=m.group(1).lower()
     if x in KEEP: return '#'+x
@@ -116,4 +133,28 @@ def mac(m):
         fam=(349,.86) if h<16 or h>=325 else (44,.96) if h<66 else (140,.50) if h<168 else (203,.74) if h<238 else (264,.66)
         h=fam[0];s=fam[1];l=.58+.33*l
     return '#%02x%02x%02x'%tuple(round(255*v) for v in colorsys.hls_to_rgb(h/360,min(l,.95),s))
+# the scenes of the reading, drawn live: the helpers and only the scenes that some passage uses
+lines=h[:h.index('let TL=[]')].split('\n');sc={};hp=[];cur=None;mode=0
+for l in lines:
+    if re.match(r'(const SC=\{|Object\.assign\(SC,\{)',l): mode=1;continue
+    if mode and re.match(r'\s*\}\)?;',l): mode=0;continue
+    if mode:
+        m=re.match(r'(\w+)\(t,p\)\{',l)
+        if m: cur=m[1];sc[cur]=[]
+        sc[cur].append(l)
+    elif re.match(r'const (?!C=|tone|SC)\w+=',l): hp.append([l]);cur=None
+    elif hp and l[:1]==' ': hp[-1].append(l)
+use=list(dict.fromkeys([x[0] for B in BS for x in B['TL']]+['night']))
+hp='\n'.join('\n'.join(x) for x in hp);assert hp.count('const lamb=')==1;hp=hp.replace('const lamb=','const lamb0=')
+open('scenes.js','w').write('''// Scenes of the reading, the same drawings as in the videos (made by build.py from vid/ep2.html).
+const FILM=(()=>{
+const C=(x,a,b)=>Math.min(1,Math.max(0,(x-a)/(b-a))),E=x=>x*x*(3-2*x),sin=Math.sin;let D={pages:[],title:[],hops:[]},best;
+// the biggest lamb of a scene is the child's own, and the picture follows it
+const lamb=(x,y,k,...a)=>{const s=lamb0(x,y,k,...a);if(!best||k>best.k)best={x,k,s};return s};
+'''+hp+'\nconst SC={\n'+'\n'.join('\n'.join(sc[n]).rstrip().rstrip(',')+',' for n in use)+'''\n};
+return {cast:d=>{D=d},draw:(n,t,p,c,look)=>{best=null;let s=SC[n](t,p);if(best)s=s.replace(best.s,()=>ART.dye(best.s,c,look));
+ // the sky and the ground go on past the frame
+ return {x:best?best.x:960,svg:s.replace(/<rect width=1920 height=1080/g,'<rect y=-3000 width=1920 height=6000').replace(/V1080H0Z/g,'V3000H0Z')}}};
+})();''')
+t=open('scenes.js').read();open('scenes.js','w').write(re.sub(r'#([0-9a-fA-F]{6})\b',mac,t))
 t=open('art.js').read();open('art.js','w').write(re.sub(r'#([0-9a-fA-F]{6})\b',mac,t))

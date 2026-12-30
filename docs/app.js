@@ -133,17 +133,38 @@ function opened(){const d={...dayOf()};if(d.sticker)return shut();const o=owned(
 // ---------- reading speed, remembered for each child; the voice keeps its pitch ----------
 const SPEED=[['慢慢',.75],['剛好',1],['快快',1.25]];
 const pace=()=>{const v=kids[kid]?.speed||1;V.defaultPlaybackRate=V.playbackRate=v;V.preservesPitch=V.webkitPreservesPitch=true;
- document.querySelectorAll('.pace:not(.how)').forEach(e=>{e.innerHTML=SPEED.map(([n,x])=>`<button data-x=${x} aria-pressed=${x==v}>${zy(n)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{put('kids',kid,{...kids[kid],speed:+b.dataset.x});pace()})})};
+ document.querySelectorAll('.pace:not(.how):not(.own)').forEach(e=>{e.innerHTML=SPEED.map(([n,x])=>`<button data-x=${x} aria-pressed=${x==v}>${zy(n)}</button>`).join('');e.querySelectorAll('button').forEach(b=>b.onclick=()=>{put('kids',kid,{...kids[kid],speed:+b.dataset.x});pace()})})};
 // ---------- read with the video: it counts once the verses have really been played ----------
 let heard=0,prev=0,stopAt=null;const V=$('vid');
-function watch(){const n=Math.min(dayOf().reads,4);heard=0;prev=0;stopAt=null;$('player').hidden=false;$('player').prepend($('player').querySelector('.top'));$('player').insertBefore(V,$('pbar'));V.style.display='';$('ptask').innerHTML=zy(TASKS[n][0]);$('pbar').firstChild.style.width=0;try{V.currentTime=0}catch{}pace();V.play().catch(()=>{});btn()}
+function watch(){const n=Math.min(dayOf().reads,4);heard=0;prev=0;stopAt=null;$('player').hidden=false;$('ptask').innerHTML=zy(TASKS[n][0]);$('pbar').firstChild.style.width=0;try{V.currentTime=0}catch{}pace();cam={};shot=-1;filming();V.play().catch(()=>{});btn()}
+// the scene fills the whole screen: h = where the ground meets the bottom of the free space, f = how much of h the picture takes
+let cam={},shot=-1,mf=0;
+function paint(el,h,t,tp,f=.62,ax=.5){const w=el.clientWidth;if(!w)return;const s=Math.max(w/1920,h*(w>h?.8:f)/640),k=kids[kid]||{},half=w/2/s,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};let out='';
+ BOOK.TL.forEach(([n,a,b],i)=>{const o=i?sm(a-.35,a+.35,tp):1;if(tp<a-.35||tp>b+.35)return;const r=FILM.draw(n,t,Math.min(1,Math.max(0,(tp-a-.2)/(b-.7-a))),COL[k.color||0],k.lamb),lo=half*2*ax,hi=1920-half*2*(1-ax),to=Math.min(hi,Math.max(lo,r.x));cam[n]=cam[n]==null?to:cam[n]+(to-cam[n])*.08;
+  out+=`<g opacity="${o}" transform="translate(${(w*ax-cam[n]*s).toFixed(1)} ${(h-646*s).toFixed(1)}) scale(${s.toFixed(4)})">${r.svg}</g>`});el.innerHTML=out}
+// words that light up in time, for the readings and the hymns; i = which number of a character is its second
+const last1=(p,i)=>p.flat(2).filter(c=>c.length>2).at(-1)[i];
+function pageAt(P,i,t){let n=0;for(let j=1;j<P.length;j++)if(t>=Math.max(P[j][0][0][0][i]-1.4,Math.min(last1(P[j-1],i)+.7,P[j][0][0][0][i]-.25)))n=j;return n}
+const lines=p=>p.map(l=>`<p>${l.map(x=>`<span class=z role=text>${cells(x)}</span>`).join('')}</p>`).join('');
+function light(el,dots,P,n,i,t){const cs=P[n].flat(2),e1=el.querySelectorAll('.c');let now=-1;cs.forEach((c,k)=>{if(c.length>2&&t>=c[i])now=k});const end=n<P.length-1?1e9:last1(P[n],i)+3;
+ e1.forEach((e,k)=>{e.classList.toggle('sung',k<=now);e.classList.toggle('now',k==now&&t<end)});
+ // three dots count the children in after a stretch without words
+ const f=P[n][0][0][0][i],left=f-t;dots.style.visibility=f-(n?last1(P[n-1],i):-9)>3&&left>0&&left<4?'visible':'hidden';[...dots.children].forEach((d,k)=>d.classList.toggle('on',left<3-k))}
+function filming(){if($('player').hidden)return;requestAnimationFrame(filming);const t=V.currentTime,P=BOOK.show.map(p=>p[1]),n=pageAt(P,2,t);
+ if(n!=shot){shot=n;$('ftext').innerHTML=(BOOK.show[n][0]?`<b class=vn>${BOOK.show[n][0]}</b>`:'')+lines(P[n])}light($('ftext'),$('fdots'),P,n,2,t);
+ const ms=performance.now();if(ms-mf<(quiet?900:55))return;mf=ms;const g=$('player').querySelector('.stg');paint($('film'),g.offsetTop+g.offsetHeight,t,t)}
+// the same scenes stand behind reading alone and listen-and-repeat, moving gently at the verse in hand
+let still=null;
+function behind(a,b,id){const me=still={},t0=performance.now();cam={};$('self').insertAdjacentHTML('afterbegin','<svg id=selfbg class=filmbg aria-hidden="true"></svg>');
+ const go=()=>{if(me!=still||$('self').hidden||!$('selfbg'))return;requestAnimationFrame(go);const ms=performance.now();if(ms-mf<(quiet?900:55))return;mf=ms;const x=(ms-t0)/1000,H=innerHeight,r=id&&$(id)?.getBoundingClientRect(),side=innerWidth>innerHeight&&innerHeight<=520;
+  paint($('selfbg'),r&&!side?Math.min(H-20,r.top-14):H-16,a+x,Math.min(a+x,b),.5,side&&!id?.25:.5)};go()}
 const btn=()=>{$('pplay').innerHTML=ic(V.paused?'play':'pause')+zy(V.paused?'播放':'暫停')};
 V.onplay=()=>{hush();btn()};V.onpause=btn;
 V.ontimeupdate=()=>{const t=V.currentTime,dt=t-prev;prev=t;if(stopAt!==null){if(t>=stopAt){V.pause();stopAt=null}return}
  if(dt>0&&dt<1.5)heard+=dt;$('pbar').firstChild.style.width=Math.min(100,t/BOOK.end*100)+'%';if(t>=BOOK.end+1.2&&heard>BOOK.end*.8&&!$('player').hidden){V.pause();$('player').hidden=true;finished()}};
 // hold the whole film in memory, so that "listen to this verse" can jump anywhere
-const film=B=>{V.src=B.film;fetch(B.film).then(r=>r.ok?r.blob():null).then(b=>{if(!b||BOOK!=B)return;const swap=()=>{if(BOOK==B)V.src=URL.createObjectURL(new Blob([b],{type:'video/mp4'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{})};
-V.onerror=()=>{if(!$('player').hidden)$('ptask').innerHTML=esc('影片打不開，可以先用「自己讀」。')};
+const film=B=>{FILM.cast({pages:B.show.slice(1).map(p=>({lines:p[1].map(l=>l.flat().filter(c=>c.length>2).map(c=>({s:c[2],e:c[3]})))})),title:B.show[0][1].flat(2).map(c=>({s:c[2],e:c[3]})),hops:B.hops});V.src=B.sound;fetch(B.sound).then(r=>r.ok?r.blob():null).then(b=>{if(!b||BOOK!=B)return;const swap=()=>{if(BOOK==B)V.src=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))};if(V.paused&&$('player').hidden)swap();else V.addEventListener('pause',()=>{if($('player').hidden)swap()},{once:true})}).catch(()=>{})};
+V.onerror=()=>{if(!$('player').hidden)$('ptask').innerHTML=esc('聲音打不開，可以先用「自己讀」。')};
 $('pplay').onclick=()=>{if(V.ended){heard=0;prev=0;V.currentTime=0}V.paused?V.play().catch(()=>{}):V.pause()};
 $('pclose').innerHTML=zy('回家');
 $('pclose').onclick=()=>{V.pause();$('player').hidden=true};
@@ -156,11 +177,11 @@ let verseSound=null,sound=null;
 const speak=async([a,b],me)=>{if(me!=turn)return false;const o=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.03,d=b-a;o.buffer=sound;o.connect(g).connect(ac.destination);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.02);g.gain.setValueAtTime(1,t+d-.04);g.gain.linearRampToValueAtTime(0,t+d);o.start(t,a,d);const ok=await nap(d*1000+60,me);if(!ok)try{o.stop()}catch{}return ok};
 async function echo(){const me=++turn;try{ac=ac||new AudioContext();ac.resume()}catch{return watch()}$('self').hidden=false;$('self').scrollTop=0;
- $('self').innerHTML=`<div class=top><span class=num id=ev></span><button class=soft id=sclose>${zy('回家')}</button></div><div class=page><svg class=lam viewBox="0 0 190 180"></svg><div class=whose id=whose></div><div class="verse one" id=el></div><div class=thin><i id=ep></i></div></div>`;
+ $('self').innerHTML=`<div class=top><span class=num id=ev></span><button class=soft id=sclose>${zy('回家')}</button></div><div class="page high"><div class=whose id=whose></div><div class="verse one" id=el></div><div class=thin><i id=ep></i></div></div>`;
  $('sclose').onclick=()=>{turn++;V.pause();stopAt=null;$('self').hidden=true};
- const all=[];BOOK.verses.forEach(v=>v.lines.forEach((l,i)=>{const p=all.at(-1),t=v.t[i];if(p&&p.n==v.n&&t[0]<p.t[1]){p.l.push(l);p.t=[p.t[0],t[1]]}else all.push({n:v.n,l:[l],t:[...t]})}));say('go',.1);if(!await nap(2300,me))return;
+ const all=[];BOOK.verses.forEach(v=>v.lines.forEach((l,i)=>{const p=all.at(-1),t=v.t[i];if(p&&p.n==v.n&&t[0]<p.t[1]){p.l.push(l);p.t=[p.t[0],t[1]]}else all.push({n:v.n,l:[l],t:[...t]})}));behind(all[0].t[0],all[0].t[1]);say('go',.1);if(!await nap(2300,me))return;
  try{const B=BOOK,x=sound||await ac.decodeAudioData((await verseSound).slice(0));if(BOOK==B)sound=x}catch{}if(me!=turn)return;if(!sound){$('self').hidden=true;return watch()}
- for(const [i,x] of all.entries()){$('ev').textContent=x.n;$('el').innerHTML=x.l.map(l=>`<span class=z>${cells(l)}</span>`).join('');$('whose').className='whose';$('whose').innerHTML=ic('hear')+zy('聽小羊唸');
+ for(const [i,x] of all.entries()){if(!i||all[i-1].n!=x.n){$('selfbg')?.remove();const v=BOOK.verses.find(v=>v.n==x.n);behind(v.s,v.e)}$('ev').textContent=x.n;$('el').innerHTML=x.l.map(l=>`<span class=z>${cells(l)}</span>`).join('');$('whose').className='whose';$('whose').innerHTML=ic('hear')+zy('聽小羊唸');
   if(!await speak(x.t,me))return;chime([880]);$('whose').className='whose you';$('whose').innerHTML=ic('mic')+zy('換你唸');
   const d=(x.t[1]-x.t[0])*1000;if(!await nap(Math.max(1900,d*1.35+500),me))return;$('ep').style.width=(i+1)/all.length*100+'%'}
  stopAt=null;$('self').hidden=true;finished()}
@@ -170,9 +191,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('self')
 let at=0,since=0;
 function selfRead(){at=0;say('go',.1);$('self').hidden=false;verse()}
 function verse(){const v=BOOK.verses[at];since=Date.now();stopAt=null;V.pause();
- $('self').innerHTML=`<div class=top>${zy(TASKS[Math.min(dayOf().reads,4)][0])}<button class=soft id=sclose>${zy('回家')}</button></div><div class=page><div class=verse><small>${v.n}</small>${v.lines.map(l=>`<span class=z role=text aria-label="${esc(l.map(c=>c[0]).join(''))}">${cells(l)}</span>`).join('')}</div>
- <div class=row><button class="big blue" id=hear>${ic('hear')}${zy('聽這一節')}</button><button class=big id=next>${ic(at<BOOK.verses.length-1?'next':'ok')}${zy(at<BOOK.verses.length-1?'下一節':'我讀完了')}</button></div><p id=slow class=say aria-live=polite></p></div>`;
- pace();$('sclose').onclick=()=>{V.pause();$('self').hidden=true};
+ $('self').innerHTML=`<div class=top>${zy(TASKS[Math.min(dayOf().reads,4)][0])}<button class=soft id=sclose>${zy('回家')}</button></div><div class="page high"><div class=verse><small>${v.n}</small>${v.lines.map(l=>`<span class=z role=text aria-label="${esc(l.map(c=>c[0]).join(''))}">${cells(l)}</span>`).join('')}</div>
+ <div class=row id=srow><button class="big blue" id=hear>${ic('hear')}${zy('聽這一節')}</button><button class=big id=next>${ic(at<BOOK.verses.length-1?'next':'ok')}${zy(at<BOOK.verses.length-1?'下一節':'我讀完了')}</button></div><p id=slow class=say aria-live=polite></p></div>`;
+ behind(v.s,v.e,'srow');pace();$('sclose').onclick=()=>{V.pause();$('self').hidden=true};
  $('hear').onclick=()=>{V.currentTime=v.s;prev=v.s;stopAt=v.e;V.play().catch(()=>{})};
  $('next').onclick=()=>{if(Date.now()-since<3000){$('slow').innerHTML=zy('慢慢讀，小羊想聽你的聲音。');return}V.pause();stopAt=null;if(++at<BOOK.verses.length)verse();else{$('self').hidden=true;finished()}};$('self').scrollTop=0}
 
@@ -306,35 +327,32 @@ function choose(id=null,keep=''){edit=id;const k=kids[id];if(k){which=k.lamb||0;
 function enter(id){kid=id;useBook(dueBook());greeted=false;greet();remember(id);shown=-1;$('kids').hidden=true;show('home');if(SITE&&invite()&&!asked&&!kids[id].cls){asked=true;joinClass(invite())}}
 // ---------- the hymn of the month ----------
 // two recordings of each hymn (sung / piano only) that share one set of words; col 2 and 3 of a character are its second in each
-let song=null,how2='sing',again=true;try{again=localStorage.getItem(LS+'-again')!='off'}catch{}
+let song=null,how2='sing',again=true,tempo=1;try{again=localStorage.getItem(LS+'-again')!='off';tempo=+localStorage.getItem(LS+'-tempo')||1}catch{}
+const TEMPO=[['慢慢',.8],['剛好',1],['快快',1.15]],beat=()=>{for(const a of Object.values(AU)){a.preservesPitch=a.webkitPreservesPitch=true;a.defaultPlaybackRate=a.playbackRate=tempo}};
 const AU={sing:new Audio(),play:new Audio()},got2={};for(const a of Object.values(AU))a.preload='none';
 const fetchSong=s=>{for(const m of['sing','play'])if(!got2[s[m]]){got2[s[m]]=s[m];fetch(s[m]).then(r=>r.ok?r.blob():null).then(b=>{if(b)got2[s[m]]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));else delete got2[s[m]]}).catch(()=>{delete got2[s[m]]})}};
-function sing(){fetchSong(SONGS[0]);const card=(s,i)=>`<div class="task tune1"><svg viewBox="460 366 1000 294" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART.back(5)}${ROAD}${ART.front(1,1.2,COL[kids[kid].color||0],kids[kid].lamb)}</svg><h2>${zy(s.name)}</h2><button class="big ${i?'':'go'}" data-s=${i} data-m=sing>${ic('hear')}${zy('聽著唱')}</button><button class="big blue" data-s=${i} data-m=play>${ic('note')}${zy('自己唱')}</button></div>`;
+function sing(){fetchSong(SONGS[0]);const card=(s,i)=>`<div class="task tune1"><svg viewBox="460 366 1000 294" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART.back(5)}${ROAD}${ART.front(1,1.2,COL[kids[kid].color||0],kids[kid].lamb)}</svg><h2>${zy(s.name)}</h2><p>${zy(s.first)}</p><button class="big ${i?'':'go'}" data-s=${i} data-m=sing>${ic('hear')}${zy('聽著唱')}</button><button class="big blue" data-s=${i} data-m=play>${ic('note')}${zy('自己唱')}</button></div>`;
  $('sing').innerHTML=`<h1>${zy('這個月的詩歌')}</h1>${card(SONGS[0],0)}${SONGS.length>1?`<h1>${zy('以前的詩歌')}</h1>${SONGS.slice(1).map((s,i)=>card(s,i+1)).join('')}`:''}`;
  $('sing').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSong(SONGS[b.dataset.s],b.dataset.m))}
 const ROAD='<path d="M800 664C900 610 1120 600 1060 556C1010 520 880 530 930 492C950 476 985 470 1000 462L1012 464C1000 476 985 486 985 498C990 520 1170 530 1160 575C1150 615 1080 620 1100 664Z" fill="#fdeccb" stroke="#f3dcae" stroke-width="5"/>';
-function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}page=-1;
- $('song').innerHTML=`<div class=top><span>${zy(s.name)}</span><button class=soft id=songclose>${zy('回家')}</button></div><div id=songstage><svg id=songbg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id=songfg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div id=words><div id=ready aria-hidden=true><i></i><i></i><i></i></div><div id=lyr></div></div></div>
- <div id=songctl><div class=thin><i></i></div><div class=row2><button class="big blue" id=songgo></button><button class=big id=songloop></button></div><div class="pace" id=songhow role=group></div></div>`;
+function openSong(s,m){hush();song=s;how2=m;fetchSong(s);for(const k in AU){AU[k].pause();AU[k].src=got2[s[k]];AU[k].loop=again}beat();page=-1;
+ $('song').innerHTML=`<div class=top><span>${zy(s.name)}</span><button class=soft id=songclose>${zy('回家')}</button></div><div id=songstage class=stg><svg id=songbg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><svg id=songfg viewBox="0 0 1920 660" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg><div class=words><div id=ready class=dots aria-hidden=true><i></i><i></i><i></i></div><div id=lyr class=lyr></div></div></div>
+ <div id=songctl class=cbar><div class=thin><i></i></div><div class=row2><button class="big blue" id=songgo></button><button class=big id=songloop></button></div><div class="pace own" id=songhow role=group></div><div class="pace own" id=songpace role=group aria-label="速度"></div></div>`;
  $('song').hidden=false;$('songclose').onclick=()=>{AU[how2].pause();$('song').hidden=true};
  $('songgo').onclick=()=>{const a=AU[how2];a.paused?a.play().catch(()=>{}):a.pause()};
  $('songloop').onclick=()=>{again=!again;for(const k in AU)AU[k].loop=again;try{localStorage.setItem(LS+'-again',again?'on':'off')}catch{}songBtns()};
  songBtns();AU[how2].play().catch(()=>{});words()}
 function songBtns(){if(!song)return;const a=AU[how2];$('songgo').innerHTML=ic(a.paused?'play':'pause')+zy(a.paused?'播放':'暫停');$('songloop').innerHTML=ic('loop')+zy('一直重複');$('songloop').setAttribute('aria-pressed',again);
- $('songhow').innerHTML=[['sing','聽著唱'],['play','自己唱']].map(([i,n])=>`<button data-m=${i} aria-pressed=${i==how2}>${zy(n)}</button>`).join('');$('songhow').querySelectorAll('button').forEach(b=>b.onclick=()=>swap2(b.dataset.m))}
+ $('songhow').innerHTML=[['sing','聽著唱'],['play','自己唱']].map(([i,n])=>`<button data-m=${i} aria-pressed=${i==how2}>${zy(n)}</button>`).join('');$('songpace').innerHTML=TEMPO.map(([n,x])=>`<button data-x=${x} aria-pressed=${x==tempo}>${zy(n)}</button>`).join('');$('songpace').querySelectorAll('button').forEach(b=>b.onclick=()=>{tempo=+b.dataset.x;beat();try{localStorage.setItem(LS+'-tempo',tempo)}catch{}songBtns()});$('songhow').querySelectorAll('button').forEach(b=>b.onclick=()=>swap2(b.dataset.m))}
 // change between the two recordings at the same word
 const flat=s=>s.flat||(s.flat=s.pages.flat(3).filter(c=>c.length>2));
 function swap2(m){if(m==how2)return;const from=AU[how2],to=AU[m],was=!from.paused,F=flat(song),i=how2=='sing'?2:3,o=5-i,t=from.currentTime;let k=F.findIndex(c=>c[i]>t);const at=k==0?Math.max(0,F[0][o]-(F[0][i]-t)):k<0?F.at(-1)[o]+t-F.at(-1)[i]:F[k-1][o]+(t-F[k-1][i])/(F[k][i]-F[k-1][i])*(F[k][o]-F[k-1][o]);
- from.pause();how2=m;const go=()=>{try{to.currentTime=Math.min(at,(to.duration||1e9)-.3)}catch{}};if(to.readyState)go();else to.addEventListener('loadedmetadata',go,{once:true});if(was)to.play().catch(()=>{});songBtns()}
+ from.pause();how2=m;const go=()=>{try{to.currentTime=Math.min(at,(to.duration||1e9)-.3)}catch{}};if(to.readyState)go();else to.addEventListener('loadedmetadata',go,{once:true});beat();if(was)to.play().catch(()=>{});songBtns()}
 for(const a of Object.values(AU)){a.onplay=a.onpause=songBtns;a.onended=()=>{songBtns();if(!$('song').hidden)tada()};a.onerror=()=>{if(!$('song').hidden&&a==AU[how2]&&a.src)$('lyr').innerHTML=esc('歌還沒下載好，連上網路再試一次喔。')}}
 let page=-1;
-function words(){if(!song||$('song').hidden)return;requestAnimationFrame(words);const a=AU[how2],i=how2=='sing'?2:3,t=a.currentTime,P=song.pages,first=p=>p[0][0][0][i];
- let n=0;for(let j=1;j<P.length;j++){const w=P[j-1].flat(2).filter(c=>c.length>2).at(-1)[i];if(t>=Math.max(first(P[j])-1.4,Math.min(w+.7,first(P[j])-.25)))n=j}
- if(n!=page){page=n;$('lyr').innerHTML=P[n].map(l=>`<p>${l.map(x=>`<span class=z role=text>${cells(x)}</span>`).join('')}</p>`).join('');$('songbg').innerHTML=ART.back(song.scene[n])+(song.road.includes(n)?ROAD:'')}
- const cs=P[n].flat(2),el=$('lyr').querySelectorAll('.c');let now=-1;cs.forEach((c,k)=>{if(c.length>2&&t>=c[i])now=k});const end=n<P.length-1?1e9:cs.filter(c=>c.length>2).at(-1)[i]+3;
- el.forEach((e,k)=>{e.classList.toggle('sung',k<=now);e.classList.toggle('now',k==now&&t<end)});
- // three dots count the singers in after a stretch without words
- const f=first(P[n]),last=n?P[n-1].flat(2).filter(c=>c.length>2).at(-1)[i]:-9,left=f-t,dots=$('ready');dots.style.visibility=f-last>3&&left>0&&left<4?'visible':'hidden';[...dots.children].forEach((d,k)=>d.classList.toggle('on',left<3-k));
+function words(){if(!song||$('song').hidden)return;requestAnimationFrame(words);const a=AU[how2],i=how2=='sing'?2:3,t=a.currentTime,P=song.pages;
+ const n=pageAt(P,i,t);if(n!=page){page=n;$('lyr').innerHTML=lines(P[n]);$('songbg').innerHTML=ART.back(song.scene[n])+(song.road.includes(n)?ROAD:'')}
+ light($('lyr'),$('ready'),P,n,i,t);
  $('songctl').querySelector('.thin i').style.width=Math.min(100,t/(a.duration||80)*100)+'%';
  const ms=performance.now();if(ms-sf<55)return;sf=ms;const T=quiet?1:ms/1000,k=kids[kid]||{};
  $('songfg').innerHTML=ART.front(song.scene[n],T,COL[k.color||0],k.lamb)+(a.paused?'':[0,1,2,3].map(j=>{const q=(T*.22+j/4)%1;return `<g transform="translate(${1010+j%2*50+70*q+16*Math.sin(T*2+j)} ${520-210*q}) scale(${.9+.5*q})" opacity="${Math.sin(Math.PI*q).toFixed(2)}" fill="${COL[(j+3)%6]}" stroke="${COL[(j+3)%6]}"><path d="M8 0V-34L22 -28" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="1" cy="1" rx="8" ry="6"/></g>`}).join(''))}
