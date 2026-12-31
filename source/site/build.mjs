@@ -10,5 +10,9 @@ fs.writeFileSync(P+'index.html',h);fs.copyFileSync('src/teacher.html',P+'teacher
 fs.writeFileSync(P+'manifest.webmanifest',JSON.stringify({name:'兒童讀經詩歌',short_name:'兒童讀經詩歌',lang:'zh-Hant',start_url:'./',scope:'./',display:'standalone',background_color:'#c4e8fa',theme_color:'#c4e8fa',icons:[192,512].map(n=>({src:`icon-${n}.png`,sizes:`${n}x${n}`,type:'image/png',purpose:'any'}))}));
 await build({entryPoints:['src/cloud.js','src/teacher.js'],bundle:true,minify:true,format:'esm',splitting:true,outdir:P,chunkNames:'fb-[hash]',target:'es2020',legalComments:'none'});
 fs.copyFileSync('src/share.png',P+'share.png');for(const n of[180,192,512])fs.copyFileSync(`src/icon-${n}.png`,P+`icon-${n}.png`);
-const v=crypto.createHash('sha1');for(const f of fs.readdirSync(P).sort())v.update(fs.readFileSync(P+f));fs.writeFileSync(P+'sw.js',fs.readFileSync('src/sw.js','utf8').replace('VERSION',v.digest('hex').slice(0,10)));
+const sha=b=>crypto.createHash('sha1').update(b).digest('hex').slice(0,10),files=fs.readdirSync(P).sort(),v=sha(files.map(f=>f+sha(fs.readFileSync(P+f))).join()+sha(fs.readFileSync('src/sw.js')));
+// every page carries the version, so the service worker knows whether the saved files belong to it
+for(const f of ['index.html','teacher.html']){const t=fs.readFileSync(P+f,'utf8'),n=t.replace('</title>',`</title>\n<meta name="version" content="${v}">`);if(n==t)throw Error('no title: '+f);fs.writeFileSync(P+f,n)}
+const list=re=>JSON.stringify(Object.fromEntries(files.filter(f=>re.test(f)).map(f=>[f,sha(fs.readFileSync(P+f))])));
+fs.writeFileSync(P+'sw.js',fs.readFileSync('src/sw.js','utf8').replace('VERSION',v).replace('/*CORE*/{}',list(/^(?!share|icon-).*\.(js|html|woff2|webmanifest)$/)).replace('/*MEDIA*/{}',list(/\.mp3$/)));
 console.log(fs.readdirSync(P).map(f=>f+' '+Math.round(fs.statSync(P+f).size/1024)+'K').join(', '));

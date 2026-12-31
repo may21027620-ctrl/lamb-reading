@@ -96,7 +96,8 @@ function frame(ms){requestAnimationFrame(frame);if(ms-last<55||document.hidden)r
  if($('player').hidden&&$('self').hidden&&$('quiz').hidden&&$('kids').hidden&&$('pop').hidden&&$('mem').hidden&&$('song').hidden)$('fg').innerHTML=ART.front(Math.max(0,shown),t,c,k.lamb);
  document.querySelectorAll('.lam').forEach(s=>{if(s.getClientRects().length)s.innerHTML=ART.lamb(95,172,.8,t,s.dataset.m||'joy',s.dataset.c?COL[s.dataset.c]:c,s.dataset.n?+s.dataset.n:k.lamb)})}
 
-const IC={home:'<path d="M24 6L4 24H10V42H20V30H28V42H38V24H44Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
+const IC={puzzle:'<path d="M8 16H18C14 6 30 6 26 16H36V25C46 21 46 37 36 33V42H8V33C17 36 17 22 8 25Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+ home:'<path d="M24 6L4 24H10V42H20V30H28V42H38V24H44Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
  bell:'<path d="M24 4V8M8 36Q13 32 13.500 21Q14 8 24 8T34.500 21Q35 32 40 36Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="41.500" r="4" fill="currentColor"/>',
  days:'<path d="M8 11H40V41H8ZM8 20H40M16 5V13M32 5V13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 27H21M27 27H33M15 34H21" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
  slow:'<path d="M8 33Q9 10 24 10T39 33Z" fill="#7cc58a"/><path d="M17 31L20.500 19H27.500L31 31" fill="none" stroke="#5aa268" stroke-width="3" stroke-linejoin="round"/><circle cx="41" cy="28" r="6" fill="#a8dab5"/><circle cx="42.500" cy="26.500" r="1.500" fill="#4b3a40"/><path d="M13 35V38M22 35V38M32 35V38" stroke="#a8dab5" stroke-width="6" stroke-linecap="round"/>',
@@ -190,11 +191,12 @@ let turn=0;const nap=(ms,me)=>new Promise(r=>{const t0=Date.now(),i=setInterval(
 let verseSound=null,sound=null;
 const speak=async([a,b],me)=>{if(me!=turn)return false;const o=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.03,d=b-a;o.buffer=sound;o.connect(g).connect(ac.destination);
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.02);g.gain.setValueAtTime(1,t+d-.04);g.gain.linearRampToValueAtTime(0,t+d);o.start(t,a,d);const ok=await nap(d*1000+60,me);if(!ok)try{o.stop()}catch{}return ok};
+const ready1=async()=>{try{const B=BOOK,x=sound||await ac.decodeAudioData((await verseSound).slice(0));if(BOOK==B)sound=x}catch{}};
 async function echo(){const me=++turn;try{ac=ac||new AudioContext();ac.resume()}catch{return watch()}$('self').hidden=false;$('self').scrollTop=0;
  $('self').innerHTML=`<div class=top><span class=num id=ev></span>${act('sclose','','home','回家')}</div><div class="page high"><div class=whose id=whose></div><div class="verse one" id=el></div><div class=thin><i id=ep></i></div></div>`;
  $('sclose').onclick=()=>{turn++;V.pause();stopAt=null;$('self').hidden=true};
  const all=[];BOOK.verses.forEach(v=>v.lines.forEach((l,i)=>{const p=all.at(-1),t=v.t[i];if(p&&p.n==v.n&&t[0]<p.t[1]){p.l.push(l);p.t=[p.t[0],t[1]]}else all.push({n:v.n,l:[l],t:[...t]})}));behind(all[0].t[0],all[0].t[1]);say('go',.1);if(!await nap(2300,me))return;
- try{const B=BOOK,x=sound||await ac.decodeAudioData((await verseSound).slice(0));if(BOOK==B)sound=x}catch{}if(me!=turn)return;if(!sound){$('self').hidden=true;return watch()}
+ await ready1();if(me!=turn)return;if(!sound){$('self').hidden=true;return watch()}
  for(const [i,x] of all.entries()){if(!i||all[i-1].n!=x.n){$('selfbg')?.remove();const v=BOOK.verses.find(v=>v.n==x.n);behind(v.s,v.e)}$('ev').textContent=x.n;$('el').innerHTML=x.l.map(l=>`<span class=z>${cells(l)}</span>`).join('');$('whose').className='whose';$('whose').innerHTML=ic('hear')+zy('聽小羊唸');
   if(!await speak(x.t,me))return;chime([880]);$('whose').className='whose you';$('whose').innerHTML=ic('mic')+zy('換你唸');
   const d=(x.t[1]-x.t[0])*1000;if(!await nap(Math.max(1900,d*1.35+500),me))return;$('ep').style.width=(i+1)/all.length*100+'%'}
@@ -236,14 +238,16 @@ const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
  $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy(many('這個禮拜背五節')):zy(many('背五節經文'))}</h1>${bookPlan()?`<p class=due><b>${bookPlan()[0].slice(5).split('-').map(Number).join(' 月 ')} 日</b>${zy('主日背完')}</p>`:''}<ol class="fold n${BOOK.verses.length}" aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
  <div class=task><h2>${zy(many(L.done?'得到金鈴鐺！':next?'背起一節，帶一隻小羊回家':'五隻小羊都回家了！'))}</h2>${L.done?bell:''}
- <button class="big go" id=gomem>${ic('bell')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button></div>`;
+ <button class="big go" id=gomem>${ic('bell')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button>
+ <button class="big blue" id=gopuz>${ic('puzzle')}${zy('經文拼圖')}</button></div>`;
+ $('gopuz').onclick=()=>{hard=false;puzzle(next||BOOK.verses[0])};
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
  $('gomem').onclick=()=>next?practise(next):recite('all')}
 const mark=c=>/[，。；：、？！」』]/.test(c[0]);
 const masked=(line,lv,li,n)=>{let out='';line.forEach((c,i)=>{if(mark(c))return;const hide=lv==4||(lv==3&&i>0)||(lv==2&&(i*3+li*2+n)%5<2);let t=cell(c);for(let j=i+1;line[j]&&mark(line[j]);j++)t+=cell(line[j]);
  out+=hide?`<button class="k gap" aria-label="看一下這個字">${t}</button>`:`<span class=k>${t}</span>`});return `<span class=z>${out}</span>`};
 const card=(v,lv)=>`<div class=verse><small>${v.n}</small>${v.lines.map((l,i)=>masked(l,lv,i,v.n)).join('')}</div>`;
-const closeMem=()=>{stopRec();V.pause();player.pause();$('mem').hidden=true;draw()};
+const closeMem=()=>{turn++;stopRec();V.pause();player.pause();$('mem').hidden=true;draw()};
 const topbar=s=>`<div class=top>${s}<button class=soft id=mclose>${zy('回上一頁')}</button></div>`;
 function practise(v,lv=1){V.pause();stopAt=null;$('mem').hidden=false;$('mem').scrollTop=0;
  $('mem').innerHTML=`${topbar(zy(STEPS[lv-1]))}<div class=page><div class=dots aria-label="第 ${lv} 步，一共 ${ear()?2:4} 步">${(ear()?[1,2]:[1,2,3,4]).map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>${card(v,lv==3?4:lv)}${lv>1?`<p class=say>${zy('忘記了就點格子')}</p>`:''}
@@ -251,6 +255,26 @@ function practise(v,lv=1){V.pause();stopAt=null;$('mem').hidden=false;$('mem').s
  pace();$('mclose').onclick=closeMem;$('mem').querySelectorAll('.gap').forEach(b=>b.onclick=()=>b.classList.toggle('see'));
  $('mhear').onclick=()=>{V.currentTime=v.s;prev=v.s;stopAt=v.e;V.play().catch(()=>{})};
  $('mnext').onclick=()=>{V.pause();stopAt=null;tick();const o=learned()[v.n]||{};if((o.lv||0)<lv)learn1(v.n,{...o,lv});lv<3&&!ear()?practise(v,lv+1):recite(v)}}
+// put the verse back in order by tapping its lines; the harder one mixes in lines of other verses. A wrong tap costs nothing.
+let hard=false;
+const plain=l=>l.map(c=>c[0]).join('').replace(/[，。；：、？！「」『』]/g,'');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function puzzle(v){V.pause();stopAt=null;turn++;hush();const own=v.lines.map(plain),n=v.lines.length;let put=0,miss=0,all=v.lines.map((l,i)=>({l,i}));
+ if(hard){const seen=new Set(own);shuffle(BOOK.verses.filter(x=>x!=v).flatMap(x=>x.lines)).forEach(l=>{if(all.length<n+2&&!seen.has(plain(l))){seen.add(plain(l));all.push({l,i:-1})}})}
+ do shuffle(all);while(all.filter(x=>x.i>=0).every((x,i)=>x.i==i));
+ $('mem').hidden=false;$('mem').scrollTop=0;$('mem').innerHTML=`${topbar(zy(hard?'有兩塊是別節的':'照順序，點一點'))}<div class="page puz"><div class=verse><small>${v.n}</small>${act('phear','','hear','聽這一節')}${v.lines.map((l,i)=>`<span class="z slot${i?'':' here'}"></span>`).join('')}</div><div class=bits>${all.map(x=>`<button class=bit data-i=${x.i}><span class=z>${cells(x.l)}</span></button>`).join('')}</div>
+ <div class=say id=psay aria-live=polite></div><div class=row id=prow></div></div>`;
+ $('mclose').onclick=closeMem;const slots=[...$('mem').querySelectorAll('.slot')],bits=[...$('mem').querySelectorAll('.bit')],at=i=>bits.find(b=>b.dataset.i==i);
+ try{ac=ac||new AudioContext();ac.resume();ready1()}catch{}
+ const play=async i=>{const me=++turn;if(!sound)return false;return speak(v.t[i],me)};
+ // listening also shows which piece is being read, so a child who can't read yet can play too
+ $('phear').onclick=async()=>{const me=++turn;try{ac.resume()}catch{}await ready1();if(!sound)return;for(let i=0;i<n;i++){if(me!=turn)break;bits.forEach(b=>b.classList.remove('told'));at(i)?.classList.add('told');slots[i].classList.add('told');const ok=await speak(v.t[i],me);slots[i].classList.remove('told');at(i)?.classList.remove('told');if(!ok)break}};
+ bits.forEach(b=>b.onclick=async()=>{if(b.dataset.i!=put){soft();b.classList.remove('shake');b.offsetWidth;b.classList.add('shake');if(++miss>1)at(put).classList.add('told');return}
+  miss=0;bits.forEach(x=>x.classList.remove('told'));slots.forEach(x=>x.classList.remove('told'));const i=put++;slots[i].innerHTML=cells(v.lines[i]);slots[i].className='z slot in';b.classList.add('used');b.disabled=true;slots[put]?.classList.add('here');tick();
+  const last=put==n;if(last){$('mem').querySelector('.bits').hidden=true;const next=BOOK.verses[BOOK.verses.indexOf(v)+1];$('psay').innerHTML=zy('拼好了！');
+   $('prow').innerHTML=`${hard?`<button class="big blue" id=pagain>${ic('loop')}${zy('再拼一次')}</button>`:`<button class="big blue" id=phard>${ic('puzzle')}${zy('難一點')}</button>`}<button class=big id=pnext>${ic(next?'next':'ok')}${zy(next?'下一節':'全部拼完了')}</button>`;
+   if($('phard'))$('phard').onclick=()=>{hard=true;puzzle(v)};if($('pagain'))$('pagain').onclick=()=>puzzle(v);$('pnext').onclick=()=>next?puzzle(next):closeMem()}
+  const ok=await play(i);if(last&&(ok||!sound)&&!$('mem').hidden){tada();say('good',.9)}})}
 // recite from memory: record if this browser allows it, otherwise say it to someone at home
 let rec=null,recTimer=null,url=null;const player=new Audio();
 const canRec=()=>!!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
