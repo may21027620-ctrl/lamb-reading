@@ -42,7 +42,7 @@ const invite=()=>/^#class=([A-Z2-9]{6})$/.exec(location.hash)?.[1];let asked=fal
 async function joinClass(code){if(!SITE||!kid)return;let name=null,bad='';try{name=await wait((await getCloud()).className(code),12000)}catch{bad='連不上網路，請稍後再試。'}if(!bad&&!name)bad='找不到這個班級，請再看一次代碼。';
  $('pop').hidden=false;$('pop').innerHTML=bad?`<h2>${esc(bad)}</h2><button class=big id=pno>好</button>`:`<div class=consent><h2>加入「${esc(name)}」</h2><p>請爸爸媽媽看完再按。班上的老師會看到「${esc(kids[kid].name)}」的：</p><ul><li>小名</li><li>每天讀經的遍數、答對的題數</li><li>背起來的經節</li></ul><p>錄音不會傳出去。隨時可以在「獎品」頁最下面退出，老師那邊的紀錄也會刪除。</p></div><button class=big id=pyes>家長同意，加入</button><button class=soft id=pno>先不要</button>`;
  const end=()=>{history.replaceState(null,'',location.pathname+location.search);shut()};$('pno').onclick=end;if($('pyes'))$('pyes').onclick=()=>{put('kids',kid,{...kids[kid],cls:{code,name}});tada();end();classSync(50)}}
-const classBox=k=>!SITE?'':k.cls&&!k.cls.out?`<h3>教會班級</h3><p>已經加入「${esc(k.cls.name)}」，讀經進度會自動傳給老師。</p><button class=soft id=cleave>退出班級</button>`:`<h3>教會班級</h3><p>${k.cls?.out?'老師已經把這個孩子移出班級。':'輸入老師給的六碼班級代碼，老師就能看到進度。'}</p><form id=cform><input id=ccode maxlength=6 autocapitalize=characters autocomplete=off aria-label="班級代碼" placeholder="班級代碼"><button class=soft>加入</button></form>`;
+const classBox=k=>!SITE?'':k.cls&&!k.cls.out?`<h3>羅東教會兒童教室</h3><p>已經加入「${esc(k.cls.name)}」，讀經進度會自動傳給老師。</p><button class=soft id=cleave>退出班級</button>`:`<h3>加入羅東教會兒童教室</h3><p>${k.cls?.out?'老師已經把這個孩子移出班級。':'輸入老師給的六碼班級代碼，老師就能看到進度。'}</p><form id=cform><input id=ccode maxlength=6 autocapitalize=characters autocomplete=off aria-label="班級代碼" placeholder="班級代碼"><button class=soft>加入</button></form>`;
 const overlay=(col,o)=>{for(const [p,v] of Object.entries(pend)){const [c,id]=p.split('|');if(c==col){if(v)o[id]=v;else delete o[id]}}return o};
 const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
 async function open(){
@@ -97,7 +97,7 @@ function frame(ms){requestAnimationFrame(frame);if(ms-last<55||document.hidden)r
  document.querySelectorAll('.lam').forEach(s=>{if(s.getClientRects().length)s.innerHTML=ART.lamb(95,172,.8,t,s.dataset.m||'joy',s.dataset.c?COL[s.dataset.c]:c,s.dataset.n?+s.dataset.n:k.lamb)})}
 
 const IC={home:'<path d="M24 6L4 24H10V42H20V30H28V42H38V24H44Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
- lamb:'<path d="M15 21C6 20 7 9 16 11C18 4 30 4 32 11C41 9 42 20 33 21V29Q33 41 24 41Q15 41 15 29ZM15 24Q6 22 4 29Q10 32 15 28M33 24Q42 22 44 29Q38 32 33 28" fill="none" stroke="currentColor" stroke-width="3.800" stroke-linejoin="round" stroke-linecap="round"/><circle cx="20.500" cy="28" r="2" fill="currentColor"/><circle cx="27.500" cy="28" r="2" fill="currentColor"/>',
+ bell:'<path d="M24 4V8M8 36Q13 32 13.500 21Q14 8 24 8T34.500 21Q35 32 40 36Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="41.500" r="4" fill="currentColor"/>',
  days:'<path d="M8 11H40V41H8ZM8 20H40M16 5V13M32 5V13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 27H21M27 27H33M15 34H21" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
  slow:'<path d="M8 33Q9 10 24 10T39 33Z" fill="#7cc58a"/><path d="M17 31L20.500 19H27.500L31 31" fill="none" stroke="#5aa268" stroke-width="3" stroke-linejoin="round"/><circle cx="41" cy="28" r="6" fill="#a8dab5"/><circle cx="42.500" cy="26.500" r="1.500" fill="#4b3a40"/><path d="M13 35V38M22 35V38M32 35V38" stroke="#a8dab5" stroke-width="6" stroke-linecap="round"/>',
  fast:'<g fill="#fff" stroke="#b9a0ac" stroke-width="2.200" stroke-linejoin="round"><path d="M33 20Q23 6 27 4T37 17M38 17Q34 3 38 3T43 18"/><ellipse cx="21" cy="31" rx="14" ry="9.500"/><circle cx="37" cy="23" r="7.500"/></g><circle cx="39.500" cy="21.500" r="1.500" fill="#4b3a40"/><circle cx="6.500" cy="28" r="4" fill="#ffc4d0"/><path d="M13 41H20M28 41H35" stroke="#b9a0ac" stroke-width="4" stroke-linecap="round"/>',
@@ -234,9 +234,9 @@ let planOpen=false;
 const plan=()=>{const now=nowPlan();return `<section id=planbox ${planOpen?'':'hidden'}><h2>${zy('讀經進度表')}</h2><p>日期是主日，也是要背完的那一天。前面的週一到週六，一天讀五遍、背一節，再整段背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></section>`};
 const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
- $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy(many('這個禮拜背五節')):zy(many('背五節經文'))}</h1>${bookPlan()?`<p class=due><b>${md(bookPlan()[0])}</b>${zy('背完')}</p>`:''}<ol class="fold n${BOOK.verses.length}" aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
+ $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy(many('這個禮拜背五節')):zy(many('背五節經文'))}</h1>${bookPlan()?`<p class=due><b>${bookPlan()[0].slice(5).split('-').map(Number).join(' 月 ')} 日</b>${zy('主日背完')}</p>`:''}<ol class="fold n${BOOK.verses.length}" aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
  <div class=task><h2>${zy(many(L.done?'得到金鈴鐺！':next?'背起一節，帶一隻小羊回家':'五隻小羊都回家了！'))}</h2>${L.done?bell:''}
- <button class="big go" id=gomem>${ic('lamb')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button></div>`;
+ <button class="big go" id=gomem>${ic('bell')}${next?`${zy('背這節')}<span class=num>${next.n}</span>`:zy(many(L.done?'再背一次':'五節連起來背'))}</button></div>`;
  $('learn').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>practise(BOOK.verses.find(v=>v.n==b.dataset.v)));
  $('gomem').onclick=()=>next?practise(next):recite('all')}
 const mark=c=>/[，。；：、？！」』]/.test(c[0]);
@@ -378,7 +378,7 @@ function show(v){view=v;if(v=='log')v=view='album';for(const s of['home','learn'
 let on='';
 function draw(){if(!kid||!kids[kid])return;on=today();pasture();const k=kids[kid];document.body.classList.toggle('zi',k.read=='zi');$('who').querySelector('span').textContent=k.name;$('who').querySelector('i').innerHTML=face(k.lamb||0,k.color||0);
  $('bank').innerHTML=star(1)+wise();const open=$('adult')?.open;({home,learn,sing,album:()=>{log();album()}})[view]();if(open&&$('adult'))$('adult').open=true;
- $('nav').innerHTML=[['home','讀經','book'],['learn','背經','lamb'],['sing','唱詩','note'],['album','獎品','gift']].map(([i,s,p])=>`<button data-v=${i} aria-current=${i==view}>${ic(p)}${zy(s)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tick();show(b.dataset.v);scrollTo(0,0)})}
+ $('nav').innerHTML=[['home','讀經','book'],['learn','背經','bell'],['sing','唱詩','note'],['album','獎品','gift']].map(([i,s,p])=>`<button data-v=${i} aria-current=${i==view}>${ic(p)}${zy(s)}</button>`).join('');$('nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{tick();show(b.dataset.v);scrollTo(0,0)})}
 $('who').onclick=()=>people();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready&&kid&&today()!=on){if($('player').hidden&&$('self').hidden&&$('mem').hidden)useBook(dueBook());draw()}});
 let ready=false;
