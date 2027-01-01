@@ -119,7 +119,7 @@ Q6=[(99,'「因我默想你的」什麼？',['法度','玩具','衣服']),(100,'
 QS={'ps119-66':qz(Q0),'ps119-71':qz(Q),'ps119-76':qz(Q2),'ps119-81':qz(Q4),'ps119-87':qz(Q3),'ps119-93':qz(Q5),'ps119-99':qz(Q6)};QZ=[x for v in QS.values() for x in v]
 ST=[('lamb','小羊','詩篇 23 篇'),('dove','鴿子','創世記 8 章'),('grape','葡萄','約翰福音 15 章'),('deer','小鹿','詩篇 42 篇'),('rainbow','彩虹','創世記 9 章'),('lily','百合花','馬太福音 6 章'),('fish','魚','約翰福音 21 章'),('wheat','麥子','路得記 2 章'),('star','星星','馬太福音 2 章'),('pome','石榴','申命記 8 章'),('boat','小船','馬可福音 4 章'),('honey','蜂蜜','詩篇 19 篇'),('ant','螞蟻','箴言 6 章')]
 app=open('app.js').read()
-S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六',)]
+S=[s for s in re.findall(r"'([^'\n]*)'",app) if re.search('[\u4e00-\u9fff]',s) and not re.search(r'[<>${}]',s) and s not in('日一二三四五六','一二三四五六日')]
 S+=[re.sub('五(?=節|隻)',k,s) for s in S for k in '六七八' if re.search('五(節|隻)',s)] # weeks have five to eight verses
 SONGS=json.load(open('songs.json'))
 S+=[s[k] for s in SONGS for k in('name','first')]+[B['name']]+[x for t in TASKS for x in t]+[x for q in QZ for x in [q['q'],q['v']]+q['a']]+[s[1] for s in ST]
