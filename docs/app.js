@@ -96,7 +96,9 @@ function frame(ms){requestAnimationFrame(frame);if(ms-last<55||document.hidden)r
  if($('player').hidden&&$('self').hidden&&$('quiz').hidden&&$('kids').hidden&&$('pop').hidden&&$('mem').hidden&&$('song').hidden)$('fg').innerHTML=ART.front(Math.max(0,shown),t,c,k.lamb);
  document.querySelectorAll('.lam').forEach(s=>{if(s.getClientRects().length)s.innerHTML=ART.lamb(95,172,.8,t,s.dataset.m||'joy',s.dataset.c?COL[s.dataset.c]:c,s.dataset.n?+s.dataset.n:k.lamb)})}
 
-const IC={puzzle:'<path d="M8 16H18C14 6 30 6 26 16H36V25C46 21 46 37 36 33V42H8V33C17 36 17 22 8 25Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+const IC={plus:'<path d="M24 9V39M9 24H39" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>',
+ pen:'<path d="M8 40L11 29L32 8L40 16L19 37ZM27 13L35 21" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+ puzzle:'<path d="M8 16H18C14 6 30 6 26 16H36V25C46 21 46 37 36 33V42H8V33C17 36 17 22 8 25Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
  home:'<path d="M24 6L4 24H10V42H20V30H28V42H38V24H44Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>',
  bell:'<path d="M24 4V8M8 36Q13 32 13.500 21Q14 8 24 8T34.500 21Q35 32 40 36Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><circle cx="24" cy="41.500" r="4" fill="currentColor"/>',
  days:'<path d="M8 11H40V41H8ZM8 20H40M16 5V13M32 5V13" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M15 27H21M27 27H33M15 34H21" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
@@ -114,13 +116,14 @@ const act=(id,cls,n,label)=>`<button class="rd ${cls}" id=${id} aria-label="${la
 const ic=n=>`<svg class=ic viewBox="0 0 48 48" aria-hidden="true">${IC[n]}</svg>`;
 // ---------- home: one thing to do at a time ----------
 const paw=()=>`<svg viewBox="4 4 112 122" aria-hidden="true">${ART.sticker.grape}</svg>`, star=on=>`<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2Z" fill="${on?'#fbd97f':'#f1eae2'}" stroke="${on?'#e8b64c':'#dfd5ca'}" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
-function home(){const d=dayOf(),wk=thisWeek(),n=times(),k=Math.min(n,4),qd=(d.quiz||[]).filter(Boolean).length;
+function home(){const k0=kids[kid]||{},d=dayOf(),wk=thisWeek(),n=times(),k=Math.min(n,4),qd=(d.quiz||[]).filter(Boolean).length;
  const chestNow=wk&&n>=5&&!d.sticker,small=(id,c,i,t,x='')=>`<button class="tri ${c}" id=${id} ${x}><i>${ic(i)}</i>${zy(t)}</button>`;
  $('home').innerHTML=`<h1 class=ttl>${zy(BOOK.name)}<span class=num>${BOOK.verses[0].n}–${BOOK.verses.at(-1).n}</span></h1>
  <ol class=five aria-label="今天讀了 ${n} 遍">${[0,1,2,3,4].map(i=>`<li class="${i<n?'on':i==n?'now':''}">${i<n?paw():''}</li>`).join('')}</ol>
  ${chestNow?`<button class="big go" id=gochest>${ic('gift')}${zy('打開寶箱')}</button>`:`<button class="big ${n<5?'go':''}" id=govid>${ic(ear()?'hear':'play')}${zy(n?'再讀一遍':'開始讀經')}</button>`}
  ${!n||!wk?'':qd<3?`<button class="big blue ask3" id=goquiz>${zy('三個問答')}<span class=stars aria-label="答對 ${qd} 題">${(d.quiz||[0,0,0]).map(star).join('')}</span></button>`:`<div class=done3><span class=stars aria-label="答對 3 題">${d.quiz.map(star).join('')}</span></div>`}
- <div class=tris>${chestNow?'':ear()?small('goself','blue','play','看影片'):small('goself','blue','book','自己讀')}${small('peace','love','heart','調和',`aria-label="今天和家人調和了" aria-pressed=${!!d.home}`)}${small('goplan','','days','進度',`aria-expanded=${planOpen}`)}</div>`;
+ <div class=tris>${chestNow?'':ear()?small('goself','blue','play','看影片'):small('goself','blue','book','自己讀')}${small('peace','love','heart','調和',`aria-label="今天和家人調和了" aria-pressed=${!!d.home}`)}${small('goplan','','days','進度',`aria-expanded=${planOpen}`)}${k0.read=='zi'?small('goword','mint','pen','一句話'):''}</div>`;
+ if($('goword'))$('goword').onclick=()=>oneWord();
  if(BOOK!=dueBook()){$('home').insertAdjacentHTML('beforeend',`<button class=soft id=goweek>${zy('回到這禮拜')}</button>`);$('goweek').onclick=()=>{useBook(dueBook());draw();scrollTo(0,0)}}
  $('home').insertAdjacentHTML('beforeend',plan());const box=$('planbox');$('goplan').onclick=()=>{tick();planOpen=!planOpen;box.hidden=!planOpen;$('goplan').setAttribute('aria-expanded',planOpen);if(planOpen)box.querySelector('.here')?.scrollIntoView({block:'center',behavior:quiet?'auto':'smooth'})};
  box.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{tick();planOpen=false;useBook(BOOKS.find(b=>b.id==x.dataset.b));show('home');scrollTo(0,0)});
@@ -233,7 +236,7 @@ let BOOK=null,QUIZ=[];const dueBook=()=>{const n=nowPlan();return BOOKS.findLast
 function useBook(b){if(b==BOOK)return;BOOK=b;QUIZ=QUIZZES[b.id];stopAt=null;sound=null;verseSound=fetch(b.sound).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);film(b)}
 useBook(dueBook());
 let planOpen=false;
-const plan=()=>{const now=nowPlan();return `<section id=planbox ${planOpen?'':'hidden'}><h2>${zy('讀經進度表')}</h2><p>日期是主日，也是要背完的那一天。前面的週一到週六，一天讀五遍、背一節，再整段背給家人聽。</p><ol class=plan>${PLAN.map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class=soft data-b="${b.id}">${zy('讀這段')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></section>`};
+const plan=()=>{const now=nowPlan();return `<section id=planbox ${planOpen?'':'hidden'}><h2>${zy('讀經進度表')}</h2><p>日期是主日，也是要背完的那一天。前面的週一到週六，一天讀五遍、背一節，再整段背給家人聽。</p><ol class=plan>${PLAN.filter(p=>!now||p[0]>=now[0]||BOOKS.some(b=>planOf(b)==p)).map(p=>`<li class="${p==now?'here':''}"><span>${md(p[0])}</span><b>${p[1]}–${p[2]}</b>${(b=>b&&b!=BOOK?`<button class="soft arrow" data-b="${b.id}" aria-label="讀 ${p[1]}–${p[2]}">${ic('next')}</button>`:p==now?`<em>${zy('這禮拜')}</em>`:b?`<em>${zy('正在讀')}</em>`:'')(BOOKS.find(b=>planOf(b)==p))}</li>`).join('')}</ol></section>`};
 const STEPS=['看著經文唸','遮住幾個字','全部藏起來'];
 function learn(){const L=learned(),n=BOOK.verses.filter(v=>L[v.n]?.ok).length,next=BOOK.verses.find(v=>!L[v.n]?.ok),k=kids[kid];
  $('learn').innerHTML=`<h1>${bookPlan()==nowPlan()?zy(many('這個禮拜背五節')):zy(many('背五節經文'))}</h1>${bookPlan()?`<p class=due><b>${bookPlan()[0].slice(5).split('-').map(Number).join(' 月 ')} 日</b>${zy('主日背完')}</p>`:''}<ol class="fold n${BOOK.verses.length}" aria-label="已經背起 ${n} 節">${BOOK.verses.map(v=>`<li class="${L[v.n]?.ok?'ok':v==next?'now':''}"><button data-v=${v.n} aria-label="第 ${v.n} 節${L[v.n]?.ok?'，背起來了':''}">${L[v.n]?.ok?face(k.lamb||0,k.color||0):''}<b>${v.n}</b></button></li>`).join('')}</ol>
@@ -248,10 +251,10 @@ const masked=(line,lv,li,n)=>{let out='';line.forEach((c,i)=>{if(mark(c))return;
  out+=hide?`<button class="k gap" aria-label="看一下這個字">${t}</button>`:`<span class=k>${t}</span>`});return `<span class=z>${out}</span>`};
 const card=(v,lv)=>`<div class=verse><small>${v.n}</small>${v.lines.map((l,i)=>masked(l,lv,i,v.n)).join('')}</div>`;
 const closeMem=()=>{turn++;stopRec();V.pause();player.pause();$('mem').hidden=true;draw()};
-const topbar=s=>`<div class=top>${s}<button class=soft id=mclose>${zy('回上一頁')}</button></div>`;
+const topbar=s=>`<div class=top>${s}${act('mclose','','home','回上一頁')}</div>`;
 function practise(v,lv=1){V.pause();stopAt=null;$('mem').hidden=false;$('mem').scrollTop=0;
  $('mem').innerHTML=`${topbar(zy(STEPS[lv-1]))}<div class=page><div class=dots aria-label="第 ${lv} 步，一共 ${ear()?2:4} 步">${(ear()?[1,2]:[1,2,3,4]).map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</div>${card(v,lv==3?4:lv)}${lv>1?`<p class=say>${zy('忘記了就點格子')}</p>`:''}
- <div class=row><button class="big blue" id=mhear>${ic('hear')}${zy('聽這一節')}</button><button class=big id=mnext>${ic('next')}${zy('我會了')}</button></div></div>`;
+ <div class="trio same"><i></i>${act('mnext','main','next','我會了')}${act('mhear','','hear','聽這一節')}</div></div>`;
  pace();$('mclose').onclick=closeMem;$('mem').querySelectorAll('.gap').forEach(b=>b.onclick=()=>b.classList.toggle('see'));
  $('mhear').onclick=()=>{V.currentTime=v.s;prev=v.s;stopAt=v.e;V.play().catch(()=>{})};
  $('mnext').onclick=()=>{V.pause();stopAt=null;tick();const o=learned()[v.n]||{};if((o.lv||0)<lv)learn1(v.n,{...o,lv});lv<3&&!ear()?practise(v,lv+1):recite(v)}}
@@ -301,6 +304,29 @@ async function recite(v){const all=v=='all',id=all?'all':v.n,old=await voice.get
   if(all){put('kids',kid,{...kids[kid],mem:{...(kids[kid].mem||{}),[BOOK.id]:{...learned(),done:today()}}});draw();glitter();pop(`<h2>${zy('得到金鈴鐺！')}</h2><div class="pic pops">${bell}</div><p>${zy(many('五節經文，都在你心裡了！'))}</p>`,'好喜樂！',()=>{shut();show('learn')});return}
   learn1(v.n,{...(learned()[v.n]||{}),lv:4,ok:today()});draw();tada();say('good',.9);const L=learned(),left=BOOK.verses.filter(x=>!L[x.n]?.ok).length;
   pop(`<svg class=lam viewBox="0 0 190 180"></svg><h2 class=pops>${zy('小羊回家了！')}</h2><p>${zy(many(left?'你把神的話藏在心裡了！':'五隻小羊都回家了！'))}</p>`,many(left?'看看小羊的家':'五節連起來背'),()=>{shut();show('learn');if(!left)recite('all')})}}
+// ---------- one sentence: for children who read by themselves. Which verse touched you today? ----------
+// Words and voice stay on this device only; they are never sent to the teacher.
+const WK=LS+'-words',wordBook=()=>{try{return JSON.parse(localStorage.getItem(WK))||{}}catch{return {}}},keepWords=w=>{try{localStorage.setItem(WK,JSON.stringify(w));return true}catch{return false}};
+function oneWord(){V.pause();hush();stopAt=null;let pick=null,clip=null;const who=kid,id=Date.now().toString(36),key2=i=>`${who}|word|${i}`;$('mem').hidden=false;$('mem').scrollTop=0;
+ $('mem').innerHTML=`${topbar(zy('哪一句摸著你？'))}<div class="page words"><div class=pickv>${BOOK.verses.map(v=>`<button class=pv data-n=${v.n} aria-pressed=false><b>${v.n}</b><span>${v.lines.flat().map(c=>c[0]).join('')}</span></button>`).join('')}</div>
+ <form id=wform hidden><textarea id=wtext rows=3 maxlength=300 aria-label="我想說的話" placeholder="我想對主說、或是想和家人分享……"></textarea><div class=row2w>${canRec()?`<button type=button class=rd id=wrec aria-label="用說的，錄下來">${ic('mic')}</button><button type=button class=rd id=wplay aria-label="聽我說的" hidden>${ic('play')}</button>`:''}<button class="big go" id=wsave>${ic('ok')}${zy('存起來')}</button></div><p id=wsay class=say aria-live=polite></p></form>
+ <p class=mine>只存在這台裝置，不會傳給老師。</p><div id=wold></div></div>`;
+ const vs=[...$('mem').querySelectorAll('.pv')];vs.forEach(b=>b.onclick=()=>{tick();pick=pick==b.dataset.n?null:b.dataset.n;vs.forEach(x=>{x.hidden=!!pick&&x!=b;x.setAttribute('aria-pressed',!!pick&&x==b)});$('wform').hidden=!pick;$('mem').scrollTop=0});
+ const listen=b=>{if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);player.src=url;player.play().catch(()=>{})};
+ const old=()=>{const L=wordBook()[who]||[];$('wold').innerHTML=L.length?`<h2>${zy('我寫過的')}</h2>${L.map(x=>`<div class=wd><div><small>${md(x.d)}　${x.n} 節</small>${x.t?`<p>${esc(x.t)}</p>`:`<p class=ql>${esc(x.v)}</p>`}</div>${x.a?`<button class=rd data-a="${x.id}" aria-label="聽我說的">${ic('play')}</button>`:''}<button class=wx data-x="${x.id}" aria-label="刪掉這一句">×</button></div>`).join('')}`:'';
+  $('wold').querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{const o=await voice.run('readonly',s=>s.get(key2(b.dataset.a)));if(o)listen(o.blob)});
+  $('wold').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='確定刪掉';return}const w=wordBook();w[who]=(w[who]||[]).filter(x=>x.id!=b.dataset.x);keepWords(w);voice.run('readwrite',s=>s.delete(key2(b.dataset.x)));old()})};old();
+ $('mclose').onclick=closeMem;if($('wplay'))$('wplay').onclick=()=>clip&&listen(clip);
+ if($('wrec'))$('wrec').onclick=async()=>{const B=$('wrec');if(rec&&rec.state=='recording')return stopRec();player.pause();B.disabled=true;let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch{B.hidden=true;$('wsay').innerHTML=zy('這裡不能錄音，用寫的吧！');return}
+  if($('mem').hidden||!B.isConnected){st.getTracks().forEach(t=>t.stop());return}
+  const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t)),chunks=[],t0=Date.now(),say1=x=>{if($('wsay')&&B.isConnected)$('wsay').innerHTML=x};
+  rec=new MediaRecorder(st,type?{mimeType:type,audioBitsPerSecond:64000}:{});rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{clearInterval(recTimer);st.getTracks().forEach(t=>t.stop());const b=new Blob(chunks,{type:rec.mimeType||type||'audio/webm'});rec=null;if(!B.isConnected)return;B.classList.remove('live');B.innerHTML=ic('mic');$('wsave').disabled=false;if(b.size&&Date.now()-t0>1000){clip=b;$('wplay').hidden=false;say1(zy('錄好了！'))}else say1(zy('太短了，再錄一次'))};
+  rec.start(1000);B.disabled=false;B.classList.add('live');B.innerHTML=ic('stop');$('wsave').disabled=true;const show=()=>{const q=Math.floor((Date.now()-t0)/1000);say1(`<span class=clock>${Math.floor(q/60)}:${pad(q%60)}</span>`);if(q>=90)stopRec()};show();recTimer=setInterval(show,500)};
+ $('wform').onsubmit=async e=>{e.preventDefault();if(!pick||$('wsave').disabled)return;$('wsave').disabled=true;player.pause();const t=$('wtext').value.trim(),v=BOOK.verses.find(x=>x.n==pick);let a=0;
+  if(clip)a=await voice.run('readwrite',s=>s.put({blob:clip,date:today()},key2(id)))?1:0;
+  const w=wordBook();w[who]=[{id,d:today(),n:v.n,v:v.lines.flat().map(c=>c[0]).join(''),t,a},...(w[who]||[])];if(!keepWords(w)||clip&&!a){$('wsave').disabled=false;$('wsay').textContent='這台裝置沒有空間，存不起來。';return}
+  if($('mem').hidden)return;chime();oneWord();$('wold').scrollIntoView({block:'start',behavior:quiet?'auto':'smooth'})}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stopRec();hush()}});
 
 // ---------- three questions a day ----------
@@ -330,7 +356,7 @@ function log(){const now=new Date();mon=mon||new Date(now.getFullYear(),now.getM
  $('rep').onclick=async()=>{const t=report();$('reptxt').textContent=t;$('reptxt').hidden=false;try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);$('rep').textContent='已經複製，可以貼給老師了'}}catch(e){if(e.name!='AbortError')$('rep').textContent='請長按下面的文字複製'}};
  if($('cleave'))$('cleave').onclick=()=>{leaveClass(kid);const {cls,...r}=kids[kid];put('kids',kid,r);draw();$('adult').open=true};if($('cform'))$('cform').onsubmit=e=>{e.preventDefault();const c=$('ccode').value.trim().toUpperCase();if(/^[A-Z2-9]{6}$/.test(c))joinClass(c);else $('ccode').focus()};
  $('less').onclick=()=>{const x={...dayOf()};x.reads=Math.max(0,x.reads-1);if(x.reads<5)x.sticker=null;save(x);draw();$('adult').open=true};
- $('del').onclick=()=>{$('sure').innerHTML='<button class=soft id=yes>確定刪除，不能復原</button>';$('yes').onclick=()=>{const id=kid;Object.entries(days).forEach(([i,x])=>{if(x.kid==id)drop('days',i)});voice.wipe(id);drop('kids',id);kid=null;people()}}}
+ $('del').onclick=()=>{$('sure').innerHTML='<button class=soft id=yes>確定刪除，不能復原</button>';$('yes').onclick=()=>{const id=kid;Object.entries(days).forEach(([i,x])=>{if(x.kid==id)drop('days',i)});voice.wipe(id);const w=wordBook();delete w[id];keepWords(w);drop('kids',id);kid=null;people()}}}
 
 // ---------- children ----------
 const LAMBS=[['小白','愛笑的小羊'],['花花','戴著花朵的小羊'],['黑黑','臉黑黑的小羊'],['奶茶','愛種花的小羊'],['角角','勇敢的小羊'],['星星','愛看星星的小羊']];
@@ -338,7 +364,7 @@ let color=0,which=0,edit=null,how='zy';
 const HOW=[['ear','聽讀'],['zy','注音'],['zi','國字']];
 const face=(n,c,t=1)=>`<svg viewBox="0 -16 190 198" aria-hidden="true">${ART.lamb(95,172,.8,t,'',COL[c]||COL[0],n)}</svg>`;
 function people(){const l=Object.entries(kids);if(!l.length)return choose();edit=null;$('kids').hidden=false;$('kids').scrollTop=0;
- $('kids').innerHTML=`${tuneBtn}<div class=page><h1>${zy('今天誰要讀？')}</h1>${l.map(([id,k])=>`<div class=kidrow><button class=kid data-id="${esc(id)}">${face(k.lamb||0,k.color||0)}<span>${esc(k.name)}</span></button><button class=soft data-e="${esc(id)}" aria-label="幫 ${esc(k.name)} 換小羊或讀法">${zy('修改')}</button></div>`).join('')}<button class="big blue" id=addkid>${zy('新的小朋友')}</button></div>`;
+ $('kids').innerHTML=`${tuneBtn}<div class=page><h1>${zy('今天誰要讀？')}</h1>${l.map(([id,k])=>`<div class=kidrow><button class=kid data-id="${esc(id)}">${face(k.lamb||0,k.color||0)}<span>${esc(k.name)}</span></button><button class=rd data-e="${esc(id)}" aria-label="幫 ${esc(k.name)} 換小羊或讀法">${ic('pen')}</button></div>`).join('')}<button class="big blue" id=addkid>${ic('plus')}${zy('新的小朋友')}</button></div>`;
  $('kids').querySelectorAll('.kid').forEach(b=>b.onclick=()=>enter(b.dataset.id));
  $('kids').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>choose(b.dataset.e));$('addkid').onclick=()=>choose();tune()}
 // character select: for a new child, or (id) to change an existing one
